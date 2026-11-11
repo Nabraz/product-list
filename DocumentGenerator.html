@@ -1,1392 +1,395 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pranish Apple Store - Document Generator</title>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/nepali-date-converter@3.4.0/dist/nepali-date-converter.umd.js"></script>
-
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-        :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg-color: #f0f2f5;
-            --text-main: #1f2937;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Inter', Arial, sans-serif;
-            background: var(--bg-color);
-            color: var(--text-main);
-            line-height: 1.5;
-            padding: 0 0 24px;
-        }
-
-        .app-header {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            max-width: 760px;
-            min-height: 58px;
-            margin: 0 auto;
-            padding: 8px 14px;
-            background: #fff;
-            border-bottom: 1px solid #e5e7eb;
-        }
-        .app-header h1 { font-size: 15px; line-height: 1.2; color: #111827; }
-        .app-header p { margin-top: 2px; color: #9ca3af; font-size: 10px; }
-        .branch-picker {
-            min-height: 40px;
-            max-width: 150px;
-            margin-left: auto;
-            padding: 8px 28px 8px 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #f9fafb;
-            color: #374151;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-
-        /* ========== TAB NAVIGATION ========== */
-        .tabs-container {
-            position: sticky;
-            top: 58px;
-            z-index: 19;
-            max-width: 760px;
-            margin: 0 auto 12px;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 4px;
-            padding: 8px 10px;
-            background: #fff;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .home-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            min-height: 44px;
-            padding: 10px 12px;
-            border: 0;
-            border-radius: 6px;
-            background: #f3f4f6;
-            color: #4b5563;
-            font-size: 12px;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        .home-link:hover { background: #e5e7eb; }
-
-        .tab-btn {
-            min-height: 44px;
-            padding: 10px 8px;
-            border: none;
-            background: #f3f4f6;
-            color: #4b5563;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .tab-btn:hover { background: #e5e7eb; }
-        .tab-btn.active {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 4px 10px rgba(37,99,235,0.2);
-        }
-
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-
-        /* ========== LAYOUT ========== */
-        .app-grid {
-            max-width: 760px;
-            margin: 0 auto;
-            display: block;
-            padding: 0 10px;
-        }
-
-        /* ========== PANELS ========== */
-        .controls {
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-        }
-
-        .controls h2 {
-            font-size: 15px;
-            margin-bottom: 16px;
-            color: #111;
-            border-bottom: 2px solid #e5e7eb;
-            padding-bottom: 8px;
-        }
-
-        .form-group { margin-bottom: 13px; }
-        .form-group label {
-            display: block;
-            font-size: 12px;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 4px;
-        }
-        .form-group input, .form-group textarea {
-            width: 100%;
-            min-height: 44px;
-            padding: 10px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #f9fafb;
-            color: #111827;
-            font-size: 16px;
-            font-family: inherit;
-        }
-        .form-group input:focus, .form-group textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
-        }
-
-        .btn-group {
-            display: flex;
-            flex-direction: row;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin: 16px -16px -16px;
-            padding: 12px 16px;
-            border-top: 1px solid #e5e7eb;
-            background: #fff;
-            position: sticky;
-            bottom: 0;
-            z-index: 5;
-        }
-
-        button {
-            min-height: 44px;
-            padding: 10px 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 13.5px;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: inherit;
-            transition: 0.2s;
-        }
-
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { background: var(--primary-hover); }
-        .btn-success { background: #16a34a; color: white; }
-        .btn-success:hover { background: #15803d; }
-        .btn-dark { background: #1f2937; color: white; }
-        .btn-dark:hover { background: #111827; }
-        .btn-secondary { background: #e5e7eb; color: #111; }
-        .btn-secondary:hover { background: #d1d5db; }
-        .btn-warning { background: #f59e0b; color: white; }
-        .btn-warning:hover { background: #d97706; }
-        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
-        .btn-outline:hover { background: #eff6ff; }
-        .btn-group button { flex: 1 1 130px; }
-        .controls > .btn-outline { min-height: 44px; }
-        .preview-wrapper { display: none; }
-        .print-status {
-            display: none;
-            margin: 12px 0 0;
-            padding: 10px 12px;
-            border: 1px solid #bfdbfe;
-            border-radius: 6px;
-            background: #eff6ff;
-            color: #1d4ed8;
-            font-size: 12px;
-        }
-        .print-status.visible { display: block; }
-
-        @media (min-width: 760px) {
-            .app-header, .tabs-container { max-width: 1120px; }
-            .app-grid { max-width: 1120px; padding: 0 18px; }
-            .controls { padding: 22px; }
-            .btn-group { margin: 18px -22px -22px; padding: 14px 22px; }
-        }
-
-        /* ========== MODAL DB LIST ========== */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.6);
-            display: none; align-items: center; justify-content: center;
-            z-index: 9999;
-        }
-        .modal-overlay.active { display: flex; }
-        .modal-content {
-            background: white; border-radius: 12px; width: 95%; max-width: 1180px;
-            max-height: 85vh; display: flex; flex-direction: column;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-        }
-        .modal-header {
-            padding: 16px 20px; border-bottom: 1px solid #e5e7eb;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .modal-header h2 { font-size: 18px; margin: 0; }
-        .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; padding: 0; color: #666; width: auto; }
-        .modal-body { padding: 0 20px 18px; overflow: auto; }
-
-        .db-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-        .db-table th, .db-table td { padding: 6px 9px; border-bottom: 1px solid #eef0f2; border-right: 1px solid #f2f3f5; text-align: left; white-space: nowrap; }
-        .db-table th:last-child, .db-table td:last-child { border-right: none; }
-        .db-table th { background: #f9fafb; font-weight: 700; color: #4b5563; position: sticky; top: 0; z-index: 1; }
-        .db-table td.wrap-cell { white-space: normal; max-width: 220px; }
-        .db-table td.num, .db-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
-        .db-table td.strong-cell { font-weight: 700; color: #111; }
-        .db-table tbody tr:hover td { background: #f3f4f6; }
-        .action-btn { background: none; border: none; padding: 6px; cursor: pointer; font-size: 15px; color: var(--primary); width: auto; }
-        .action-btn:hover { transform: scale(1.1); }
-
-        /* ========== PREVIEW ========== */
-        .preview-wrapper {
-            background: white;
-            border-radius: 12px;
-            padding: 18px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-        }
-
-        .preview-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-        .preview-header h2 { font-size: 16px; }
-        .status-badge { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 4px; }
-
-        /* ========== INK-FRIENDLY DOCUMENT ========== */
-        .document {
-            width: 210mm;
-            background: #fff;
-            margin: 0 auto;
-            box-shadow: 0 0 12px rgba(0,0,0,0.1);
-            font-size: 13px;
-            color: #111;
-            box-sizing: border-box;
-        }
-        
-        /* STRICT DOUBLE RECEIPT LAYOUT WITH EXACT MIDDLE CUTLINE */
-        .doc-receipt { 
-            position: relative;
-            height: 297mm; 
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            padding: 0;
-        }
-        
-        /* Each half is exactly 148.5mm tall (50% of A4) */
-        .receipt-half { 
-            height: 148.5mm; 
-            padding: 12mm 15mm;
-            box-sizing: border-box;
-            display: flex; 
-            flex-direction: column; 
-            overflow: hidden; 
-            position: relative;
-        }
-
-        /* Scissor cutline locked to exactly 148.5mm from top */
-        .cut-line {
-            position: absolute;
-            top: 148.5mm;
-            left: 0;
-            right: 0;
-            transform: translateY(-50%);
-            display: flex; 
-            align-items: center; 
-            color: #000; 
-            font-size: 15px; 
-            margin: 0; 
-            padding: 0 10mm;
-            overflow: hidden; 
-            white-space: nowrap; 
-            z-index: 10;
-        }
-        .cut-line .dashes { overflow: hidden; letter-spacing: 3px; color: #444; flex-grow: 1; }
-        
-        .doc-receipt .d-title { margin: 4px 0 10px; }
-        .doc-receipt .d-words { margin: 10px 0 4px; }
-        .doc-receipt .d-signature { margin-top: auto; padding-top: 4px; }
-        .doc-receipt .sig-line { margin: 18px 0 4px; }
-
-        .d-header { text-align: center; margin-bottom: 4px; padding-bottom: 7px; border-bottom: 1px solid #cbd5e1; }
-        .d-header::after { content: ""; display: block; width: 42px; margin: 7px auto 0; border-bottom: 2px solid #2563eb; }
-        .d-company { font-size: 18.5px; font-weight: 700; color: #111827; }
-        .d-sub { font-size: 12px; color: #475569; margin-top: 2px; }
-
-        .d-pan {
-            display: flex; align-items: center; justify-content: center; gap: 7px;
-            margin: 8px 0; font-size: 12.5px; font-weight: 500;
-        }
-        .pan-boxes { display: inline-flex; border: 1px solid #333; border-radius: 3px; overflow: hidden; flex-shrink: 0; }
-        .pan-digit { width: 19px; height: 19px; border-right: 1px solid #333; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
-        .pan-digit:last-child { border-right: none; }
-
-        .d-title { text-align: center; font-size: 16px; font-weight: 700; margin: 12px 0; color: #1e3a8a; }
-
-        /* Solid Black borders, White background for clean printing */
-        .d-meta {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px 24px;
-            margin: 0 0 15px;
-            padding: 13px 15px;
-            border: 1px solid #cbd5e1 !important;
-            border-left: 3px solid #2563eb !important;
-            border-radius: 4px;
-            background: #fff !important;
-        }
-        
-        /* Receipt Meta: 2 columns top, full width bottom */
-        .doc-receipt .d-meta {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px 20px;
-            padding: 11px 15px;
-            margin-bottom: 12px;
-        }
-        
-        .d-info-row { display: flex; font-size: 13.5px; align-items: flex-start; margin-bottom: 2px; }
-        .doc-receipt .full-width { grid-column: 1 / -1; }
-        .d-label { width: 110px; font-weight: 700; color: #475569; flex-shrink: 0; }
-        .d-value { flex: 1; color: #000; white-space: normal; word-break: break-word; }
-
-        /* Tables */
-        table.d-table, table.emi-table {
-            width: 100%; border-collapse: collapse; margin: 12px 0 16px;
-        }
-        
-        /* Quotation Specific Full-Page Table */
-        .doc-quotation { 
-            height: 297mm; 
-            overflow: hidden;
-            display: flex; 
-            flex-direction: column; 
-            padding: 12mm 15mm;
-        }
-        .q-table-wrapper {
-            flex-grow: 1; 
-            display: flex; 
-            flex-direction: column;
-            margin: 10px 0 15px;
-        }
-        .doc-quotation table.d-table { 
-            height: 100%; 
-            width: 100%;
-            border-collapse: collapse; 
-            margin: 0; 
-            border: 1px solid #000;
-        }
-        .doc-quotation .d-table th, .doc-quotation .d-table td { 
-            border: 1px solid #000; 
-            padding: 8px 10px; 
-            font-size: 13px; 
-        }
-        .doc-quotation .d-table thead th { 
-            background: #eff6ff; color: #1e3a8a; font-weight: 700; text-align: left;
-            border-bottom: 2px solid #64748b;
-        }
-        .doc-quotation .d-table tbody td { 
-            border-top: none; 
-            border-bottom: none; 
-            vertical-align: top; 
-        }
-        .doc-quotation .d-table .sn { width: 45px; text-align: center; }
-        .doc-quotation .d-table .qty { width: 60px; text-align: center; }
-        .doc-quotation .d-table .rate { width: 95px; text-align: right; }
-        .doc-quotation .d-table .amt { width: 125px; text-align: right; }
-        
-        .doc-quotation .d-signature { margin-top: auto; padding-top: 10px; }
-
-        /* EMI Specific Table */
-        .doc-emi { height: 297mm; overflow: hidden; padding: 12mm 15mm; }
-        .emi-greeting { font-size: 13px; margin-bottom: 12px; line-height: 1.6; color: #000; }
-        .emi-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; }
-        .emi-table th, .emi-table td { border: 1px solid #000; padding: 10px; font-size: 13.5px; color: #000; }
-        .emi-table th { font-weight: 700; color: #1e3a8a; text-align: left; background: #eff6ff; }
-        .emi-table tbody tr:nth-child(even) td { background: #f8fafc; }
-        .emi-table .label-col { font-weight: 600; width: 40%; }
-        .emi-table .val-col { width: 60%; }
-
-        .d-words { font-size: 13.5px; margin: 10px 0; color: #000; }
-        .d-words strong { text-decoration: underline; text-underline-offset: 2px; }
-
-        /* Quotation Professional Notes */
-        .q-notes { font-size: 12px; color: #000; line-height: 1.6; margin-top: 10px; }
-
-        .d-signature { display: flex; justify-content: flex-end; margin-top: 20px; }
-        .sig-box { text-align: center; min-width: 200px; }
-        .sig-line { border-top: 1px solid #000; margin: 38px 0 6px; }
-        .sig-label { font-size: 12.5px; font-weight: 600; color: #000; }
-        .sig-name { font-size: 13px; margin-top: 3px; font-weight: 700; color: #000; }
-
-        /* ========== SIDEBAR ITEM EDITOR ========== */
-        .q-item-block {
-            background: #f9fafb;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 12px;
-            border: 1px solid #e5e7eb;
-        }
-
-        /* STRICT Print Fixes for Second Blank Page */
-        @media print {
-            html, body { 
-                background: #fff !important; 
-                height: auto !important; 
-                margin: 0 !important; 
-                padding: 0 !important;
-                overflow: visible !important;
-            }
-            body * { visibility: hidden; }
-            .app-header, .tabs-container, .controls, .preview-header, .modal-overlay, .print-status { display: none !important; }
-            .tab-content { display: none !important; }
-            .tab-content.active { display: block !important; }
-            .tab-content.active .app-grid { display: block !important; max-width: none !important; padding: 0 !important; }
-            .tab-content.active .preview-wrapper { display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
-            .tab-content.active .document, .tab-content.active .document * { visibility: visible; }
-            .document {
-                position: relative; left: auto; top: auto; width: 210mm;
-                margin: 0 !important; padding: 0 !important; box-shadow: none;
-                height: 297mm !important;
-                page-break-after: avoid !important;
-                page-break-before: avoid !important;
-            }
-            .doc-quotation, .doc-emi { padding: 12mm 15mm !important; }
-            .tab-content.active .document, .tab-content.active .document * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            .doc-receipt, .doc-quotation, .doc-emi { break-inside: avoid !important; page-break-inside: avoid !important; }
-            @page { size: A4; margin: 0; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pranish Apple Store - Document Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nepali-date-converter@3.4.0/dist/nepali-date-converter.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root{--pri:#2563eb;--prih:#1d4ed8;--bg:#f0f2f5;--tx:#1f2937;--bd:#e5e7eb}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:10px 14px;font-size:14px;font-weight:600;transition:.15s}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:1px}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--bd);padding-top:env(safe-area-inset-top)}
+.top-in{max-width:1180px;margin:0 auto;padding:8px 12px}
+.row1{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.row1 a{color:#4b5563;text-decoration:none;font-size:20px;padding:6px 8px;border-radius:6px}
+.row1 h1{font-size:15px;line-height:1.2;flex:1}.row1 p{font-size:11px;color:#6b7280;font-weight:400}
+#branch{min-height:40px;max-width:140px;padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;font:600 13px Inter,sans-serif}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tab{background:#f3f4f6;color:#4b5563;padding:8px 4px}
+.tab.on{background:var(--pri);color:#fff}
+.tab .lg{display:none}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 12px 110px;display:grid;gap:16px}
+.panel{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:16px}
+.panel h2{font-size:15px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--bd)}
+.panel h2:not(:first-child){margin-top:22px}
+.saved{width:100%;background:#fff;border:1px solid var(--pri);color:var(--pri);margin-bottom:14px}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.fg input,.fg textarea,.srch{width:100%;min-height:46px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;font:16px Inter,sans-serif;color:#111827}
+.fg textarea{resize:vertical}
+.item{background:#f9fafb;border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.item-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:6px}
+.item-h button{background:none;color:#dc2626;min-height:36px;padding:4px 8px;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.add{width:100%;background:#fff;border:1px dashed var(--pri);color:var(--pri)}
+.pv{display:none}
+body.sp .pv{display:block;position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 10px 110px}
+.pv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.pv-h h2{font-size:15px}
+.badge{font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;background:#dcfce7;color:#16a34a}
+.badge.edit{background:#fef3c7;color:#b45309}
+#warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
+#stage{overflow:hidden;position:relative}
+#doc{transform-origin:top left;width:210mm}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--bd);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+#bar button{flex:1 1 0;padding:10px 4px;font-size:13px}
+.bp{background:#16a34a;color:#fff}.bd{background:#1f2937;color:#fff}.b2{background:#e5e7eb;color:#111}.bw{background:#f59e0b;color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100;background:#111827;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}#toast.err{background:#b91c1c}
+#modal,#imp{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#modal.on,#imp.on{display:flex}
+.mc{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:88vh;display:flex;flex-direction:column}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+.mh h2{font-size:17px}.mh button{background:none;font-size:26px;min-height:40px;padding:0 8px}
+.mb{padding:0 16px 16px;overflow:auto}
+.srch{margin:6px 0 10px}
+.card{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.card .i{flex:1;min-width:0}.card b{font-size:14px}
+.card small{display:block;color:#6b7280;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{font-weight:700;font-size:13px;text-align:right;white-space:nowrap}
+.card button{background:#eff6ff;color:var(--pri);min-height:40px;padding:6px 10px}
+.card button.del{background:#fef2f2;color:#dc2626}
+.empty{text-align:center;color:#6b7280;padding:28px 0}
+@media(min-width:760px){.tab .lg{display:inline}.tab .sm{display:none}}
+@media(min-width:1000px){
+ .wrap{grid-template-columns:minmax(380px,460px) 1fr;align-items:start;padding-bottom:100px}
+ .pv{display:block;position:sticky;top:112px}.mob{display:none}
+ #bar{justify-content:center}#bar button{flex:0 1 190px}
+ #modal,#imp{align-items:center}.mc{border-radius:16px}
+}
+/* ===== Document (A4) ===== */
+.document{width:210mm;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.12);font-size:13px;color:#111;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc-receipt,.doc-emi{height:297mm}
+.doc-emi,.doc-quotation{padding:12mm 15mm}
+.doc-quotation{height:297mm;break-after:page;page-break-after:always}.doc-quotation:last-child{break-after:auto;page-break-after:auto}#doc .qdoc{display:flex;flex-direction:column;gap:14px}.qdoc .document{margin:0}.pgn{font-size:11px;color:#475569;text-align:right;margin-top:6px}.cf td{font-weight:600;background:#f8fafc}.qm{display:flex;gap:16px;font-size:12px;color:#334155;margin:2px 0 8px;flex-wrap:wrap}.fg select{width:100%;min-height:46px;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;font:16px Inter,sans-serif}.fg.ck label{display:flex;gap:8px;align-items:center}.fg.ck input{width:auto;min-height:0}.pt{font-size:13px}.pt th,.pt td{padding:9px 6px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.pt tr.k{cursor:pointer}.pt tr.k:hover{background:#eff6ff}.pt-s{font-size:11px}
+.half{height:148.5mm;padding:12mm 15mm;display:flex;flex-direction:column;overflow:hidden}
+.cut{display:flex;align-items:center;height:0;position:relative;z-index:2;color:#444;padding:0 10mm;white-space:nowrap;overflow:visible}
+.cut span{background:#fff;font-size:18px;margin-right:6px}.cut i{flex:1;border-top:1.5px dashed #444}
+.hd{text-align:center}.hl{border-top:1px solid #cbd5e1;margin:7px 0 6px}
+.hd::after{content:"";display:block;width:42px;margin:7px auto 0;border-bottom:2px solid var(--pri)}
+.co{font-size:18.5px;font-weight:700;color:#111827}.sub{font-size:12px;color:#475569;margin-top:2px}
+.pan{display:flex;align-items:center;justify-content:center;gap:7px;margin:8px 0;font-size:12.5px;font-weight:500}
+.pb{display:inline-flex;border:1px solid #333;border-radius:3px;overflow:hidden}
+.pd{width:19px;height:19px;border-right:1px solid #333;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pd:last-child{border:0}
+.title{text-align:center;font-size:16px;font-weight:700;margin:6px 0 10px;color:#1e3a8a}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;padding:11px 15px;margin-bottom:12px;border:1px solid #cbd5e1;border-left:3px solid var(--pri);border-radius:4px}
+.r{display:flex;font-size:13.5px}.r.full{grid-column:1/-1}
+.l{width:110px;font-weight:700;color:#475569;flex:none}.v{flex:1;word-break:break-word}
+.words{font-size:13.5px;margin:8px 0}.words b{text-decoration:underline;text-underline-offset:2px}
+hr{border:0;border-top:1px solid #000;margin:8px 0 6px}
+.note{text-align:center;font-size:11px;margin-bottom:8px}
+.sig{display:flex;justify-content:flex-end;margin-top:auto;padding-top:6px}
+.sb{text-align:center;min-width:200px}.sl{border-top:1px solid #000;margin:22px 0 5px}
+.sgl{font-size:12.5px;font-weight:600}.sn{font-size:13px;font-weight:700;margin-top:2px}.sm{font-size:11px;margin-top:5px}
+table{width:100%;border-collapse:collapse}
+.qt{margin:12px 0}.qt th,.qt td{border:1px solid #000;padding:6px 10px;font-size:13px;vertical-align:top}
+.qt th{background:#eff6ff;color:#1e3a8a;text-align:left;border-bottom:2px solid #64748b}
+.qt tbody td{border-top:0;border-bottom:0}
+.qt tr{break-inside:avoid}.qt thead{display:table-header-group}
+.c{text-align:center;width:50px}.rt{text-align:right}
+.emi{margin:12px 0 16px}.emi th,.emi td{border:1px solid #000;padding:10px;font-size:13.5px}
+.emi th{background:#eff6ff;color:#1e3a8a;text-align:left}.emi tbody tr:nth-child(even) td{background:#f8fafc}
+.emi td:first-child{font-weight:600;width:40%}
+.greet{font-size:13px;line-height:1.6;margin:4px 0 12px}
+.qn{font-size:12px;line-height:1.6;margin-top:10px}.tc{font-size:12.5px;line-height:1.7;margin-top:12px}
+/* ===== Print ===== */
+#printMount{display:none}
+@page{size:A4;margin:0}
+@media print{
+ body.printing>*:not(#printMount){display:none!important}
+ body.printing #printMount{display:block}
+ html,body{background:#fff!important}
+ #printMount .document{box-shadow:none;margin:0}
+}
+</style>
 </head>
 <body>
-
-    <header class="app-header">
-        <a class="home-link" href="index.html" aria-label="Home"><span aria-hidden="true">⌂</span><span>Home</span></a>
-        <div><h1>Document Generator</h1><p>Receipts and quotations</p></div>
-        <label class="sr-only" for="branchSelect">Document branch</label>
-        <select id="branchSelect" class="branch-picker" onchange="setDocumentBranch(this.value)">
-            <option value="Kamalpokhari">Kamalpokhari</option>
-            <option value="Jawalakhel">Jawalakhel</option>
-            <option value="City Center">City Center</option>
-            <option value="Bishal Bazar">Bishal Bazar</option>
-        </select>
-    </header>
-
-    <nav class="tabs-container" aria-label="Document type">
-        <button class="tab-btn active" onclick="switchTab('receipt', this)">Receipt Generator</button>
-        <button class="tab-btn" onclick="switchTab('quotation', this)">Quotation Generator</button>
-        <button class="tab-btn" onclick="switchTab('emi', this)">Samsung EMI Quotation</button>
-    </nav>
-
-    <p id="printStatus" class="print-status" role="status" aria-live="polite"></p>
-
-    <!-- DB MODAL -->
-    <div class="modal-overlay" id="dbModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="modalTitle">Saved Documents</h2>
-                <button class="close-btn" onclick="closeModal()">×</button>
-            </div>
-            <div class="modal-body">
-                <table class="db-table">
-                    <thead><tr id="modalThead"></tr></thead>
-                    <tbody id="modalTbody"></tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- RECEIPT TAB -->
-    <div id="receipt-tab" class="tab-content active">
-        <div class="app-grid">
-            <div class="controls">
-                <h2>Receipt Details</h2>
-                <button class="btn-outline" style="margin-bottom:15px; width:100%;" onclick="openModal('receipt')">📁 View Saved Receipts</button>
-                <div class="form-group"><label>Voucher No.</label><input type="text" id="r_voucher" class="track-r"></div>
-                <div class="form-group"><label>Date (AD)</label><input type="date" id="r_date" class="track-r"></div>
-                <div class="form-group"><label>Name</label><input type="text" id="r_name" placeholder="Full Name" class="track-r"></div>
-                <div class="form-group"><label>Contact Number</label><input type="text" id="r_contact" placeholder="98XXXXXXXX" class="track-r"></div>
-                <div class="form-group"><label>Address</label><input type="text" id="r_address" placeholder="City, District" class="track-r"></div>
-                <div class="form-group"><label>Received By</label><input type="text" id="r_staff" placeholder="Staff name" oninput="cacheStaffName(this.value)" class="track-r"></div>
-                
-                <h2 style="margin-top:20px;">Payment Information</h2>
-                <div class="form-group"><label>Receipt For (Description)</label><textarea id="r_receiptfor" class="track-r" placeholder="Payment for..."></textarea></div>
-                <div class="form-group"><label>Amount (Rs.)</label><input type="number" id="r_amount" class="track-r" placeholder="0.00"></div>
-
-                <div class="btn-group" id="r_create_btns">
-                    <button class="btn-success" onclick="saveDocument('receipt')">Save Receipt</button>
-                    <button class="btn-dark" onclick="printDocument('receipt')">Print / PDF</button>
-                    <button class="btn-secondary" onclick="newDocument('receipt')">+ Clear & Start New</button>
-                </div>
-
-                <div class="btn-group" id="r_edit_btns" style="display:none;">
-                    <button class="btn-primary" onclick="saveDocument('receipt')">Update Existing Receipt</button>
-                    <button class="btn-warning" onclick="saveAsNew('receipt')">Save as New</button>
-                    <button class="btn-dark" onclick="printDocument('receipt')">Print / PDF</button>
-                    <button class="btn-secondary" onclick="newDocument('receipt')">+ Clear & Start New</button>
-                </div>
-            </div>
-
-            <div class="preview-wrapper">
-                <div class="preview-header">
-                    <h2>Live Preview</h2>
-                    <span id="r_badge" class="status-badge"></span>
-                </div>
-                <div class="document doc-receipt">
-                    <!-- COPY 1 (CUSTOMER/OFFICE) -->
-                    <div class="receipt-half">
-                        <div class="d-header">
-                            <div class="d-company">Pranish Apple Store and Service Centre Pvt. Ltd.</div>
-                            <div class="d-sub"><span class="document-branch">Kamalpokhari</span> | Phone No. : 9708080830</div>
-                            <div class="d-sub">Email: Pranishstorejawalakhel@gmail.com</div>
-                        </div>
-                        <div class="d-pan">
-                            <span>PAN/ VAT No.</span>
-                            <div class="pan-boxes">
-                                <div class="pan-digit">6</div><div class="pan-digit">1</div><div class="pan-digit">9</div>
-                                <div class="pan-digit">8</div><div class="pan-digit">8</div><div class="pan-digit">4</div>
-                                <div class="pan-digit">2</div><div class="pan-digit">7</div><div class="pan-digit">5</div>
-                            </div>
-                        </div>
-                        <div class="d-title">Payment Receipt Voucher</div>
-                        
-                        <div class="d-info d-meta">
-                            <div class="d-info-row"><div class="d-label">Voucher No:</div><div class="d-value prev_r_voucher">—</div></div>
-                            <div class="d-info-row"><div class="d-label">Date:</div><div class="d-value prev_r_date">—</div></div>
-                            <div class="d-info-row"><div class="d-label">Received From:</div><div class="d-value prev_r_name">—</div></div>
-                            <div class="d-info-row"><div class="d-label">Contact No:</div><div class="d-value prev_r_contact">—</div></div>
-                            
-                            <div class="d-info-row full-width"><div class="d-label">Address:</div><div class="d-value prev_r_address">—</div></div>
-                            <div class="d-info-row full-width"><div class="d-label">Receipt For:</div><div class="d-value prev_r_receiptfor" style="font-weight: 600;">—</div></div>
-                            <div class="d-info-row full-width"><div class="d-label">Amount:</div><div class="d-value prev_r_amount" style="font-weight: 700;">—</div></div>
-                        </div>
-                        
-                        <div class="d-words"><strong>Amount in Words:</strong> <span class="prev_r_words">Zero Rupees Only.</span></div>
-                        <div style="border-top: 1px solid #000; margin: 8px 0 6px;"></div>
-                        <div style="text-align: center; font-size: 11px; margin-bottom: 8px;">
-                            This receipt is computer generated and is valid with authorized signature and stamp.
-                        </div>
-
-                        <div class="d-signature">
-                            <div class="sig-box">
-                                <div class="sig-line"></div>
-                                <div class="sig-label">Received By</div>
-                                <div class="sig-name prev_r_staff">—</div>
-                                <div style="margin-top:6px;font-size:11px;">Authorized Signature & Stamps</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- EXACT MIDDLE SCISSOR CUT LINE -->
-                    <div class="cut-line">
-                        <span style="font-size: 18px; margin-right: 5px;">✂</span>
-                        <span class="dashes">--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------</span>
-                    </div>
-
-                    <!-- COPY 2 (CUSTOMER/OFFICE) -->
-                    <div class="receipt-half">
-                        <div class="d-header">
-                            <div class="d-company">Pranish Apple Store and Service Centre Pvt. Ltd.</div>
-                            <div class="d-sub"><span class="document-branch">Kamalpokhari</span> | Phone No. : 9708080830</div>
-                            <div class="d-sub">Email: Pranishstorejawalakhel@gmail.com</div>
-                        </div>
-                        <div class="d-pan">
-                            <span>PAN/ VAT No.</span>
-                            <div class="pan-boxes">
-                                <div class="pan-digit">6</div><div class="pan-digit">1</div><div class="pan-digit">9</div>
-                                <div class="pan-digit">8</div><div class="pan-digit">8</div><div class="pan-digit">4</div>
-                                <div class="pan-digit">2</div><div class="pan-digit">7</div><div class="pan-digit">5</div>
-                            </div>
-                        </div>
-                        <div class="d-title">Payment Receipt Voucher</div>
-                        
-                        <div class="d-info d-meta">
-                            <div class="d-info-row"><div class="d-label">Voucher No:</div><div class="d-value prev_r_voucher">—</div></div>
-                            <div class="d-info-row"><div class="d-label">Date:</div><div class="d-value prev_r_date">—</div></div>
-                            <div class="d-info-row"><div class="d-label">Received From:</div><div class="d-value prev_r_name">—</div></div>
-                            <div class="d-info-row"><div class="d-label">Contact No:</div><div class="d-value prev_r_contact">—</div></div>
-                            
-                            <div class="d-info-row full-width"><div class="d-label">Address:</div><div class="d-value prev_r_address">—</div></div>
-                            <div class="d-info-row full-width"><div class="d-label">Receipt For:</div><div class="d-value prev_r_receiptfor" style="font-weight: 600;">—</div></div>
-                            <div class="d-info-row full-width"><div class="d-label">Amount:</div><div class="d-value prev_r_amount" style="font-weight: 700;">—</div></div>
-                        </div>
-
-                        <div class="d-words"><strong>Amount in Words:</strong> <span class="prev_r_words">Zero Rupees Only.</span></div>
-                        <div style="border-top: 1px solid #000; margin: 8px 0 6px;"></div>
-                        <div style="text-align: center; font-size: 11px; margin-bottom: 8px;">
-                            This receipt is computer generated and is valid with authorized signature and stamp.
-                        </div>
-
-                        <div class="d-signature">
-                            <div class="sig-box">
-                                <div class="sig-line"></div>
-                                <div class="sig-label">Received By</div>
-                                <div class="sig-name prev_r_staff">—</div>
-                                <div style="margin-top:6px;font-size:11px;">Authorized Signature & Stamps</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- QUOTATION TAB -->
-    <div id="quotation-tab" class="tab-content">
-        <div class="app-grid">
-            <div class="controls">
-                <h2>Quotation Details</h2>
-                <button class="btn-outline" style="margin-bottom:15px; width:100%;" onclick="openModal('quotation')">📁 View Saved Quotations</button>
-                <div class="form-group"><label>Quotation No.</label><input type="text" id="q_voucher" class="track-q"></div>
-                <div class="form-group"><label>Date (AD)</label><input type="date" id="q_date" class="track-q"></div>
-                <div class="form-group"><label>Name</label><input type="text" id="q_name" placeholder="Full Name" class="track-q"></div>
-                <div class="form-group"><label>PAN</label><input type="text" id="q_pan" placeholder="Optional" class="track-q"></div>
-                <div class="form-group"><label>Contact Number</label><input type="text" id="q_contact" placeholder="98XXXXXXXX" class="track-q"></div>
-                <div class="form-group"><label>Address</label><input type="text" id="q_address" placeholder="City, District" class="track-q"></div>
-                <div class="form-group"><label>Prepared By</label><input type="text" id="q_staff" placeholder="Staff name" oninput="cacheStaffName(this.value)" class="track-q"></div>
-
-                <h2 style="margin-top:20px;">Quotation Items</h2>
-                <div id="q_sidebar_items"></div>
-                <button type="button" class="btn-outline" onclick="addQItem()" style="width: 100%; margin-bottom: 15px; border-style: dashed;">+ Add Another Item</button>
-
-                <div class="btn-group" id="q_create_btns">
-                    <button class="btn-success" onclick="saveDocument('quotation')">Save Quotation</button>
-                    <button class="btn-dark" onclick="printDocument('quotation')">Print / PDF</button>
-                    <button class="btn-secondary" onclick="newDocument('quotation')">+ Clear & Start New</button>
-                </div>
-
-                <div class="btn-group" id="q_edit_btns" style="display:none;">
-                    <button class="btn-primary" onclick="saveDocument('quotation')">Update Quotation</button>
-                    <button class="btn-warning" onclick="saveAsNew('quotation')">Save as New</button>
-                    <button class="btn-dark" onclick="printDocument('quotation')">Print / PDF</button>
-                    <button class="btn-secondary" onclick="newDocument('quotation')">+ Clear & Start New</button>
-                </div>
-            </div>
-
-            <div class="preview-wrapper">
-                <div class="preview-header">
-                    <h2>Live Preview</h2>
-                    <span id="q_badge" class="status-badge"></span>
-                </div>
-                <div class="document doc-quotation">
-                    <div class="d-header">
-                        <div class="d-company">Pranish Apple Store and Service Centre Pvt. Ltd.</div>
-                        <div class="d-sub"><span class="document-branch">Kamalpokhari</span> | Phone No. : 9708080830</div>
-                        <div class="d-sub">Email: Pranishstorejawalakhel@gmail.com</div>
-                    </div>
-                    <div class="d-pan">
-                        <span>PAN/ VAT No.</span>
-                        <div class="pan-boxes">
-                            <div class="pan-digit">6</div><div class="pan-digit">1</div><div class="pan-digit">9</div>
-                            <div class="pan-digit">8</div><div class="pan-digit">8</div><div class="pan-digit">4</div>
-                            <div class="pan-digit">2</div><div class="pan-digit">7</div><div class="pan-digit">5</div>
-                        </div>
-                    </div>
-                    <div class="d-title">Quotation / Estimate</div>
-                    <div class="d-info d-meta" style="margin-bottom: 0;">
-                        <div class="d-info-row"><div class="d-label">Quotation No:</div><div class="d-value" id="prev_q_voucher">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Date:</div><div class="d-value" id="prev_q_date">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Name:</div><div class="d-value" id="prev_q_name">—</div></div>
-                        <div class="d-info-row"><div class="d-label">PAN:</div><div class="d-value" id="prev_q_pan">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Contact No:</div><div class="d-value" id="prev_q_contact">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Address:</div><div class="d-value" id="prev_q_address">—</div></div>
-                    </div>
-                    
-                    <div class="q-table-wrapper">
-                        <table class="d-table">
-                            <thead>
-                                <tr>
-                                    <th class="sn">S.N.</th>
-                                    <th>Item Description</th>
-                                    <th class="qty">Qty</th>
-                                    <th class="rate">Rate</th>
-                                    <th class="amt">AMOUNT</th>
-                                </tr>
-                            </thead>
-                            <tbody id="prev_q_items"></tbody>
-                            <tfoot id="prev_q_foot"></tfoot>
-                        </table>
-                    </div>
-
-                    <div class="d-words" style="margin-top:0;"><strong>Amount in Words:</strong> <span id="prev_q_words">Zero Rupees Only.</span></div>
-                    
-                    <div class="q-notes">
-                        <div style="font-weight: 700; margin-bottom: 2px;">Note:</div>
-                        <div>1. All price are inclusive of Vat.</div>
-                        <div>2. Valid for 1 weeks and subject to stock availability</div>
-                    </div>
-
-                    <div class="d-signature">
-                        <div class="sig-box">
-                            <div class="sig-line"></div>
-                            <div class="sig-label">Prepared By</div>
-                            <div class="sig-name" id="prev_q_staff">—</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- EMI TAB -->
-    <div id="emi-tab" class="tab-content">
-        <div class="app-grid">
-            <div class="controls">
-                <h2>EMI Quotation Details</h2>
-                <button class="btn-outline" style="margin-bottom:15px; width:100%;" onclick="openModal('emi')">📁 View Saved EMI Quotes</button>
-                <div class="form-group"><label>Quotation No.</label><input type="text" id="e_voucher" class="track-e"></div>
-                <div class="form-group"><label>Date (AD)</label><input type="date" id="e_date" class="track-e"></div>
-                <div class="form-group"><label>Customer Name</label><input type="text" id="e_name" class="track-e"></div>
-                <div class="form-group"><label>Customer PAN</label><input type="text" id="e_pan" class="track-e"></div>
-                <div class="form-group"><label>Contact Number</label><input type="text" id="e_contact" class="track-e"></div>
-                <div class="form-group"><label>Address</label><input type="text" id="e_address" class="track-e"></div>
-                
-                <h2 style="margin-top:20px;">Product & EMI</h2>
-                <div class="form-group"><label>Model Name</label><input type="text" id="e_model" class="track-e"></div>
-                <div class="form-group"><label>Storage (GB)</label><input type="text" id="e_storage" class="track-e"></div>
-                <div class="form-group"><label>IMEI Number</label><input type="text" id="e_imei" class="track-e"></div>
-                <div class="form-group"><label>Cost Price (Rs.)</label><input type="number" id="e_cost" class="track-e"></div>
-                <div class="form-group"><label>Discount (Rs.)</label><input type="number" id="e_discount" class="track-e" value="0"></div>
-                <div class="form-group"><label>Downpayment (%)</label><input type="number" id="e_dp_pct" class="track-e" placeholder="e.g. 10"></div>
-                <div class="form-group"><label>Tenure (Months)</label><input type="number" id="e_tenure" class="track-e" placeholder="12"></div>
-                
-                <div class="form-group" style="margin-top:15px;"><label>Prepared By</label><input type="text" id="e_staff" oninput="cacheStaffName(this.value)" class="track-e"></div>
-
-                <div class="btn-group" id="e_create_btns">
-                    <button class="btn-success" onclick="saveDocument('emi')">Save EMI Quotation</button>
-                    <button class="btn-dark" onclick="printDocument('emi')">Print / PDF</button>
-                    <button class="btn-secondary" onclick="newDocument('emi')">+ Clear & Start New</button>
-                </div>
-
-                <div class="btn-group" id="e_edit_btns" style="display:none;">
-                    <button class="btn-primary" onclick="saveDocument('emi')">Update EMI Quotation</button>
-                    <button class="btn-warning" onclick="saveAsNew('emi')">Save as New</button>
-                    <button class="btn-dark" onclick="printDocument('emi')">Print / PDF</button>
-                    <button class="btn-secondary" onclick="newDocument('emi')">+ Clear & Start New</button>
-                </div>
-            </div>
-
-            <div class="preview-wrapper">
-                <div class="preview-header">
-                    <h2>Live Preview</h2>
-                    <span id="e_badge" class="status-badge"></span>
-                </div>
-                <div class="document doc-emi">
-                    <div class="d-header">
-                        <div class="d-company">Pranish Apple Store and Service Centre Pvt. Ltd.</div>
-                        <div class="d-sub"><span class="document-branch">Kamalpokhari</span> | Phone No. : 9708080830</div>
-                        <div class="d-sub">Email: Pranishstorejawalakhel@gmail.com</div>
-                    </div>
-                    <div class="d-pan">
-                        <span>PAN/ VAT No.</span>
-                        <div class="pan-boxes">
-                            <div class="pan-digit">6</div><div class="pan-digit">1</div><div class="pan-digit">9</div>
-                            <div class="pan-digit">8</div><div class="pan-digit">8</div><div class="pan-digit">4</div>
-                            <div class="pan-digit">2</div><div class="pan-digit">7</div><div class="pan-digit">5</div>
-                        </div>
-                    </div>
-                    <div class="d-title">Quotation / Estimate</div>
-                    <div class="d-info d-meta">
-                        <div class="d-info-row"><div class="d-label">Quotation No:</div><div class="d-value" id="prev_e_voucher">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Date:</div><div class="d-value" id="prev_e_date">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Name:</div><div class="d-value" id="prev_e_name">—</div></div>
-                        <div class="d-info-row"><div class="d-label">PAN:</div><div class="d-value" id="prev_e_pan">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Contact No:</div><div class="d-value" id="prev_e_contact">—</div></div>
-                        <div class="d-info-row"><div class="d-label">Address:</div><div class="d-value" id="prev_e_address">—</div></div>
-                    </div>
-                    
-                    <div class="emi-greeting">
-                        Dear Sir/Madam,<br>
-                        We are pleased to provide the quotation for Samsung Mobile as per the details mentioned below:
-                    </div>
-
-                    <table class="emi-table">
-                        <thead><tr><th>Description</th><th>Product Details</th></tr></thead>
-                        <tbody>
-                            <tr><td class="label-col">Model Name</td><td class="val-col" id="prev_e_model">—</td></tr>
-                            <tr><td class="label-col">Storage (GB)</td><td class="val-col" id="prev_e_storage">—</td></tr>
-                            <tr><td class="label-col">IMEI Number</td><td class="val-col" id="prev_e_imei">—</td></tr>
-                            <tr><td class="label-col">Cost Price (Rs.)</td><td class="val-col" id="prev_e_cost">0</td></tr>
-                            <tr><td class="label-col">Discount (Rs.)</td><td class="val-col" id="prev_e_discount">0</td></tr>
-                            <tr><td class="label-col">Total Amount (Rs.)</td><td class="val-col" style="font-weight:700;" id="prev_e_total">0</td></tr>
-                            <tr><td class="label-col">Down Payment (Rs.)</td><td class="val-col" id="prev_e_dp">0</td></tr>
-                            <tr><td class="label-col">Tenure</td><td class="val-col" id="prev_e_tenure">—</td></tr>
-                            <tr><td class="label-col">Loan Amount (Rs.)</td><td class="val-col" style="font-weight:700;" id="prev_e_loan">0</td></tr>
-                        </tbody>
-                    </table>
-
-                    <div class="d-note" style="margin-top:20px;">
-                        *Terms and Conditions:<br>
-                        All rates are inclusive of 13% VAT.<br>
-                        Validity: 30 Days <br>
-                        Financed By Hulas Finserv Hire Purchase Ltd.
-                    </div>
-
-                    <div class="d-signature">
-                        <div class="sig-box">
-                            <div class="sig-line"></div>
-                            <div class="sig-label">Prepared By</div>
-                            <div class="sig-name" id="prev_e_staff">—</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const State = {
-            receipt:   { id: null, isDirty: false, prefix: 'CCP - ' },
-            quotation: { id: null, isDirty: false, prefix: 'QT - ', items: [{description:'', qty:1, rate:0}] },
-            emi:       { id: null, isDirty: false, prefix: 'EMI - ', data: {} }
-        };
-
-        // ========== CORE & TAB LOGIC ==========
-        function switchTab(tabId, btn) {
-            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(tabId + '-tab').classList.add('active');
-            if(btn) btn.classList.add('active');
-        }
-
-        function setDocumentBranch(branch) {
-            const allowedBranches = ['Kamalpokhari', 'Jawalakhel', 'City Center', 'Bishal Bazar'];
-            if (!allowedBranches.includes(branch)) return;
-            localStorage.setItem('documentBranch', branch);
-            document.querySelectorAll('.document-branch').forEach(element => {
-                element.textContent = branch;
-            });
-        }
-
-        function loadDocumentBranch() {
-            const savedBranch = localStorage.getItem('documentBranch') || 'Kamalpokhari';
-            const select = document.getElementById('branchSelect');
-            select.value = savedBranch;
-            if (select.value !== savedBranch) select.value = 'Kamalpokhari';
-            setDocumentBranch(select.value);
-        }
-
-        async function printDocument(type) {
-            const status = document.getElementById('printStatus');
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-            if (!isIOS || typeof html2pdf !== 'function') {
-                window.print();
-                if (isIOS && typeof html2pdf !== 'function') {
-                    status.textContent = 'PDF export is unavailable. Safari will open its native print options.';
-                    status.classList.add('visible');
-                }
-                return;
-            }
-
-            const tab = document.getElementById(`${type}-tab`);
-            const documentElement = tab?.querySelector('.document');
-            if (!documentElement) return;
-
-            const captureHost = document.createElement('div');
-            captureHost.setAttribute('aria-hidden', 'true');
-            Object.assign(captureHost.style, {
-                position: 'fixed',
-                inset: '0 auto auto 0',
-                width: '210mm',
-                height: '297mm',
-                overflow: 'hidden',
-                background: '#fff',
-                zIndex: '10000',
-                pointerEvents: 'none'
-            });
-            const captureDocument = documentElement.cloneNode(true);
-            captureDocument.style.margin = '0';
-            captureDocument.style.boxShadow = 'none';
-            captureHost.appendChild(captureDocument);
-            document.body.appendChild(captureHost);
-
-            status.textContent = 'Preparing PDF…';
-            status.classList.add('visible');
-
-            try {
-                if (document.fonts?.ready) {
-                    await Promise.race([
-                        document.fonts.ready,
-                        new Promise(resolve => setTimeout(resolve, 1500))
-                    ]);
-                }
-                await new Promise(resolve => setTimeout(resolve, 100));
-                const voucher = document.getElementById(`${type.charAt(0)}_voucher`)?.value || type;
-                const filename = `${type}-${voucher.replace(/[^a-z0-9_-]+/gi, '-')}.pdf`;
-                const pdf = await html2pdf().set({
-                    margin: 0,
-                    filename,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                    pagebreak: { mode: [] }
-                }).from(captureDocument).toPdf().get('pdf');
-                while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
-                const blob = pdf.output('blob');
-                const file = new File([blob], filename, { type: 'application/pdf' });
-
-                if (navigator.share && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({ files: [file], title: filename });
-                        status.textContent = 'PDF ready. Choose Print or Save to Files from the share sheet.';
-                        return;
-                    } catch (shareError) {
-                        if (shareError.name === 'AbortError') {
-                            status.textContent = 'PDF sharing was cancelled.';
-                            return;
-                        }
-                    }
-                }
-
-                const url = URL.createObjectURL(blob);
-                const download = document.createElement('a');
-                download.href = url;
-                download.download = filename;
-                download.click();
-                status.textContent = 'PDF downloaded. Open it from Safari downloads to print or share.';
-                setTimeout(() => URL.revokeObjectURL(url), 300000);
-            } catch (error) {
-                console.error('PDF export failed:', error);
-                status.textContent = 'PDF export failed. Use Safari’s Share menu, then Print.';
-            } finally {
-                captureHost.remove();
-            }
-        }
-
-        function cacheStaffName(name) {
-            localStorage.setItem('cachedStaffName', name);
-            document.getElementById('r_staff').value = name;
-            document.getElementById('q_staff').value = name;
-            document.getElementById('e_staff').value = name;
-            updatePreview('receipt'); updatePreview('quotation'); updatePreview('emi');
-        }
-
-        // ========== HELPERS ==========
-        function padNumber(num) { return String(num).padStart(2, '0'); }
-
-        function getNepaliDateCtor() {
-            const candidates = [window.NepaliDate, window.NepaliDate?.default, window.nepaliDateConverter, window.nepaliDateConverter?.default];
-            return candidates.find(x => typeof x === 'function') || null;
-        }
-        function getBSDate(adDateStr) {
-            try {
-                if (!adDateStr) return '—';
-                const NepaliDateCtor = getNepaliDateCtor();
-                if (!NepaliDateCtor) return '—';
-                const [y, m, d] = adDateStr.split('-').map(Number);
-                const nDate = new NepaliDateCtor(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
-                return `${nDate.getYear()}.${String(nDate.getMonth() + 1).padStart(2, '0')}.${String(nDate.getDate()).padStart(2, '0')}`;
-            } catch (e) { return '—'; }
-        }
-
-        function formatAmtRaw(num) {
-            return Number(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-        function formatAmount(val) {
-            return Number(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '/-';
-        }
-        function formatDateShort(adDateStr) {
-            if (!adDateStr) return '';
-            const [y, m, d] = adDateStr.split('-').map(Number);
-            if (!y || !m || !d) return adDateStr;
-            return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        }
-
-        function escapeHtml(value) {
-            return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-        }
-        function itemsTotal(items) { return items.reduce((sum, item) => sum + ((Number(item.qty)||0) * (Number(item.rate)||0)), 0); }
-
-        function numberToWords(num) {
-            if (isNaN(num) || num === 0) return "Zero Rupees Only.";
-            const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
-            const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
-            function convert(n) {
-                n = Math.floor(n);
-                if (n === 0) return '';
-                if (n < 20) return ones[n];
-                if (n < 100) return tens[Math.floor(n/10)] + (n%10 ? ' ' + ones[n%10] : '');
-                return ones[Math.floor(n/100)] + ' Hundred' + (n%100 ? ' ' + convert(n%100) : '');
-            }
-            const rupees = Math.floor(num);
-            let words = '';
-            if (rupees > 0) {
-                const crore = Math.floor(rupees / 10000000);
-                const lakh = Math.floor((rupees % 10000000) / 100000);
-                const thousand = Math.floor((rupees % 100000) / 1000);
-                const hundred = rupees % 1000;
-                if (crore) words += convert(crore) + ' Crore ';
-                if (lakh) words += convert(lakh) + ' Lakh ';
-                if (thousand) words += convert(thousand) + ' Thousand ';
-                if (hundred) words += convert(hundred);
-                words = words.trim() + ' Rupees';
-            } else words = 'Zero Rupees';
-            return words + ' Only.';
-        }
-
-        function setTexts(className, value) { document.querySelectorAll('.' + className).forEach(el => el.textContent = value); }
-        function setHTMLs(className, html) { document.querySelectorAll('.' + className).forEach(el => el.innerHTML = html); }
-        function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
-        function setHTML(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
-
-        // ========== DB & MODAL ==========
-        function getDB(type) { return JSON.parse(localStorage.getItem(`pranish_${type}s`) || '[]'); }
-        function saveDB(type, db) { localStorage.setItem(`pranish_${type}s`, JSON.stringify(db)); }
-        
-        function getNextVoucher(type) {
-            const db = getDB(type);
-            let max = 0;
-            db.forEach(item => { const match = String(item.voucher || '').match(/\d+/); if (match) max = Math.max(max, parseInt(match[0], 10)); });
-            return State[type].prefix + padNumber(max + 1);
-        }
-
-        const MODAL_COLUMNS = {
-            receipt: [
-                { label: 'No.', get: d => d.voucher, strong: true },
-                { label: 'Date', get: d => formatDateShort(d.date) },
-                { label: 'Name', get: d => d.name },
-                { label: 'Contact', get: d => d.contact },
-                { label: 'Address', get: d => d.address, wrap: true },
-                { label: 'Received By', get: d => d.staff },
-                { label: 'Receipt For', get: d => d.receiptfor || (d.items || []).map(i => i.description).filter(Boolean).join(', ') || d.product, wrap: true },
-                { label: 'Amount', get: d => formatAmtRaw(d.amount || 0), num: true },
-            ],
-            quotation: [
-                { label: 'No.', get: d => d.voucher, strong: true },
-                { label: 'Date', get: d => formatDateShort(d.date) },
-                { label: 'Name', get: d => d.name },
-                { label: 'PAN', get: d => d.pan },
-                { label: 'Contact', get: d => d.contact },
-                { label: 'Address', get: d => d.address, wrap: true },
-                { label: 'Prepared By', get: d => d.staff },
-                { label: 'Items', get: d => (d.items || []).map(i => i.description).filter(Boolean).join(', '), wrap: true },
-                { label: 'Amount', get: d => formatAmtRaw(d.amount || 0), num: true },
-            ],
-            emi: [
-                { label: 'No.', get: d => d.voucher, strong: true },
-                { label: 'Date', get: d => formatDateShort(d.date) },
-                { label: 'Name', get: d => d.name },
-                { label: 'PAN', get: d => d.pan },
-                { label: 'Contact', get: d => d.contact },
-                { label: 'Address', get: d => d.address, wrap: true },
-                { label: 'Model', get: d => d.model },
-                { label: 'Storage', get: d => d.storage ? `${d.storage} GB` : '' },
-                { label: 'IMEI', get: d => d.imei },
-                { label: 'Cost', get: d => formatAmtRaw(d.cost || 0), num: true },
-                { label: 'Discount', get: d => formatAmtRaw(d.discount || 0), num: true },
-                { label: 'Total', get: d => formatAmtRaw((Number(d.cost) || 0) - (Number(d.discount) || 0)), num: true },
-                { label: 'DP %', get: d => (d.dp_pct !== undefined && d.dp_pct !== '') ? `${d.dp_pct}%` : '', num: true },
-                { label: 'DP Amt', get: d => formatAmtRaw(d.dp_rs || 0), num: true },
-                { label: 'Tenure', get: d => d.tenure ? `${d.tenure} mo` : '' },
-                { label: 'Loan', get: d => formatAmtRaw(((Number(d.cost) || 0) - (Number(d.discount) || 0)) - (Number(d.dp_rs) || 0)), num: true, strong: true },
-                { label: 'Prepared By', get: d => d.staff },
-            ]
-        };
-
-        function openModal(type) {
-            const db = getDB(type);
-            const overlay = document.getElementById('dbModal');
-            document.getElementById('modalTitle').textContent = `Saved ${type.charAt(0).toUpperCase() + type.slice(1)}s`;
-
-            const cols = MODAL_COLUMNS[type];
-            document.getElementById('modalThead').innerHTML = cols.map(c => `<th${c.num ? ' class="num"' : ''}>${c.label}</th>`).join('') + '<th></th>';
-
-            const tbody = document.getElementById('modalTbody');
-            if (db.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${cols.length + 1}" style="text-align:center;color:#666;padding:26px;">No items saved yet</td></tr>`;
-            } else {
-                tbody.innerHTML = db.slice().reverse().map(item => {
-                    const cells = cols.map(c => {
-                        const raw = c.get(item);
-                        const val = (raw === undefined || raw === null || raw === '') ? '—' : escapeHtml(raw);
-                        const classes = [c.num ? 'num' : '', c.strong ? 'strong-cell' : '', c.wrap ? 'wrap-cell' : ''].filter(Boolean).join(' ');
-                        return `<td${classes ? ` class="${classes}"` : ''}>${val}</td>`;
-                    }).join('');
-                    return `<tr>${cells}<td style="text-align:center;"><button class="action-btn" onclick="loadDocument('${type}', '${item.id}'); closeModal();" title="Edit">✏️</button></td></tr>`;
-                }).join('');
-            }
-            overlay.classList.add('active');
-        }
-        function closeModal() { document.getElementById('dbModal').classList.remove('active'); }
-
-        // ========== UI HELPERS ==========
-        function setBadge(type, text, styleType) {
-            const b = document.getElementById(`${type.charAt(0)}_badge`);
-            b.textContent = text;
-            if (styleType === 'edit') { b.style.background = '#fef3c7'; b.style.color = '#d97706'; }
-            else if (styleType === 'save') { b.style.background = '#dcfce7'; b.style.color = '#16a34a'; }
-            else { b.style.background = 'transparent'; b.textContent = ''; }
-        }
-        function toggleButtons(type) {
-            const pre = type.charAt(0);
-            const isEdit = State[type].id !== null;
-            document.getElementById(`${pre}_create_btns`).style.display = isEdit ? 'none' : 'flex';
-            document.getElementById(`${pre}_edit_btns`).style.display = isEdit ? 'flex' : 'none';
-        }
-
-        // ========== SIDEBAR ITEMS EDITOR (Quotation only) ==========
-        function renderQItems() {
-            const container = document.getElementById('q_sidebar_items');
-            container.innerHTML = State.quotation.items.map((it, i) => `
-                <div class="q-item-block">
-                    <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                        <span style="font-size:12px; font-weight:700; color:#4b5563;">Item ${i + 1}</span>
-                        ${State.quotation.items.length > 1 ? `<button type="button" style="color:#dc2626; background:none; border:none; cursor:pointer; font-size:12px; font-weight:600;" onclick="removeQItem(${i})">Remove</button>` : ''}
-                    </div>
-                    <div class="form-group"><label>Description</label><textarea class="q-desc track-q">${escapeHtml(it.description)}</textarea></div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                        <div class="form-group"><label>Qty</label><input type="number" class="q-qty track-q" value="${it.qty}"></div>
-                        <div class="form-group"><label>Rate (Rs.)</label><input type="number" class="q-rate track-q" value="${it.rate}"></div>
-                    </div>
-                </div>
-            `).join('');
-
-            document.querySelectorAll('.track-q').forEach(el => el.addEventListener('input', () => updatePreview('quotation')));
-        }
-
-        function addQItem() {
-            syncQItemsFromDOM();
-            State.quotation.items.push({ description: '', qty: 1, rate: 0 });
-            State.quotation.isDirty = true;
-            renderQItems();
-            updatePreview('quotation');
-        }
-
-        function removeQItem(idx) {
-            syncQItemsFromDOM();
-            State.quotation.items.splice(idx, 1);
-            State.quotation.isDirty = true;
-            renderQItems();
-            updatePreview('quotation');
-        }
-
-        function syncQItemsFromDOM() {
-            const descriptions = document.querySelectorAll('.q-desc');
-            const qtys = document.querySelectorAll('.q-qty');
-            const rates = document.querySelectorAll('.q-rate');
-            State.quotation.items = [];
-            for (let i = 0; i < descriptions.length; i++) {
-                State.quotation.items.push({
-                    description: descriptions[i].value,
-                    qty: Number(qtys[i].value) || 0,
-                    rate: Number(rates[i].value) || 0
-                });
-            }
-        }
-
-        // ========== PREVIEW UPDATES ==========
-        function updatePreview(type) {
-            State[type].isDirty = true;
-            const pre = type.charAt(0);
-            const vDate = document.getElementById(`${pre}_date`).value;
-            let fullDate = '—';
-            if (vDate) {
-                const [y, m, d] = vDate.split('-').map(Number);
-                const adFormat = new Date(y, m - 1, d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
-                fullDate = `${adFormat} (${getBSDate(vDate)})`;
-            }
-
-            if (type === 'receipt') {
-                setTexts('prev_r_voucher', document.getElementById('r_voucher').value || '—');
-                setTexts('prev_r_date', fullDate);
-                setTexts('prev_r_name', document.getElementById('r_name').value || '—');
-                setTexts('prev_r_contact', document.getElementById('r_contact').value || '—');
-                setTexts('prev_r_address', document.getElementById('r_address').value || '—');
-                setTexts('prev_r_staff', document.getElementById('r_staff').value || '—');
-
-                const rFor = document.getElementById('r_receiptfor').value;
-                const amt = Number(document.getElementById('r_amount').value) || 0;
-                setHTMLs('prev_r_receiptfor', escapeHtml(rFor).replace(/\n/g, '<br>') || '—');
-                setTexts('prev_r_amount', formatAmount(amt));
-                setTexts('prev_r_words', numberToWords(amt));
-            }
-            else if (type === 'quotation') {
-                setText('prev_q_voucher', document.getElementById('q_voucher').value || '—');
-                setText('prev_q_date', fullDate);
-                setText('prev_q_name', document.getElementById('q_name').value || '—');
-                setText('prev_q_contact', document.getElementById('q_contact').value || '—');
-                setText('prev_q_address', document.getElementById('q_address').value || '—');
-                setText('prev_q_staff', document.getElementById('q_staff').value || '—');
-
-                syncQItemsFromDOM();
-                setText('prev_q_pan', document.getElementById('q_pan').value || '—');
-                const tbody = document.getElementById('prev_q_items');
-                const tfoot = document.getElementById('prev_q_foot');
-                const items = State.quotation.items;
-                
-                const rows = items.map((it, i) => {
-                    const amt = formatAmount((Number(it.qty)||0)*(Number(it.rate)||0));
-                    return `<tr>
-                                <td class="sn" style="text-align:center; padding-bottom:8px;">${i + 1}</td>
-                                <td style="padding-bottom:8px;">${escapeHtml(it.description).replace(/\n/g, '<br>') || '—'}</td>
-                                <td class="qty" style="text-align:center; padding-bottom:8px;">${Number(it.qty)||0}</td>
-                                <td class="rate" style="padding-bottom:8px;">${formatAmtRaw(it.rate||0)}</td>
-                                <td class="amt" style="padding-bottom:8px;">${amt}</td>
-                            </tr>`;
-                }).join('');
-                
-                const fillerRow = `<tr style="height: 100%;">
-                    <td></td><td></td><td></td><td></td><td></td>
-                </tr>`;
-                
-                tbody.innerHTML = rows + fillerRow;
-                tfoot.innerHTML = `<tr>
-                    <td colspan="4" style="text-align:right; padding-right:14px; font-weight:700; border-top:1px solid #000;">TOTAL AMOUNT</td>
-                    <td class="amt" style="font-weight:700; border-top:1px solid #000;">${formatAmount(itemsTotal(items))}</td>
-                </tr>`;
-                
-                setText('prev_q_words', numberToWords(itemsTotal(items)));
-            } 
-            else if (type === 'emi') {
-                setText('prev_e_voucher', document.getElementById('e_voucher').value || '—');
-                setText('prev_e_date', fullDate);
-                setText('prev_e_name', document.getElementById('e_name').value || '—');
-                setText('prev_e_contact', document.getElementById('e_contact').value || '—');
-                setText('prev_e_address', document.getElementById('e_address').value || '—');
-                setText('prev_e_staff', document.getElementById('e_staff').value || '—');
-
-                setText('prev_e_pan', document.getElementById('e_pan').value || '—');
-                setText('prev_e_model', document.getElementById('e_model').value || '—');
-                setText('prev_e_storage', document.getElementById('e_storage').value || '—');
-                setText('prev_e_imei', document.getElementById('e_imei').value || '—');
-                
-                const cost = Number(document.getElementById('e_cost').value) || 0;
-                const disc = Number(document.getElementById('e_discount').value) || 0;
-                const total = cost - disc;
-                const dpPct = Number(document.getElementById('e_dp_pct').value) || 0;
-                const dpAmt = total * (dpPct / 100);
-                const loan = total - dpAmt;
-                const tenRaw = document.getElementById('e_tenure').value;
-                const tenStr = tenRaw ? `${tenRaw} Months` : '—';
-
-                setText('prev_e_cost', formatAmtRaw(cost));
-                setText('prev_e_discount', formatAmtRaw(disc));
-                setText('prev_e_total', formatAmtRaw(total));
-                setText('prev_e_dp', formatAmtRaw(dpAmt));
-                setText('prev_e_tenure', tenStr);
-                setText('prev_e_loan', formatAmtRaw(loan));
-            }
-        }
-
-        // ========== CRUD ==========
-        function saveDocument(type) {
-            const pre = type.charAt(0);
-            const vNo = document.getElementById(`${pre}_voucher`).value.trim();
-            const db = getDB(type);
-            if (!vNo) { alert('Please enter a Voucher/Quotation Number'); return; }
-            if (db.some(x => String(x.voucher||'').toLowerCase()===vNo.toLowerCase() && x.id!==State[type].id)) { alert('Number already exists!'); return; }
-
-            const base = {
-                id: State[type].id || Date.now().toString(), voucher: vNo,
-                date: document.getElementById(`${pre}_date`).value,
-                name: document.getElementById(`${pre}_name`).value,
-                contact: document.getElementById(`${pre}_contact`).value,
-                address: document.getElementById(`${pre}_address`).value,
-                staff: document.getElementById(`${pre}_staff`).value
-            };
-
-            let docData;
-            if(type === 'receipt') {
-                docData = { ...base, receiptfor: document.getElementById('r_receiptfor').value, amount: Number(document.getElementById('r_amount').value) || 0 };
-            }
-            else if (type === 'quotation') {
-                syncQItemsFromDOM();
-                const total = itemsTotal(State[type].items);
-                docData = { ...base, items: State[type].items.map(i=>({...i})), amount: total, pan: document.getElementById('q_pan').value };
-            } else {
-                docData = { ...base, pan: document.getElementById('e_pan').value, model: document.getElementById('e_model').value, storage: document.getElementById('e_storage').value, imei: document.getElementById('e_imei').value, cost: document.getElementById('e_cost').value, discount: document.getElementById('e_discount').value, dp_pct: document.getElementById('e_dp_pct').value, tenure: document.getElementById('e_tenure').value };
-                const cost = Number(docData.cost)||0; const total = cost - (Number(docData.discount)||0); docData.dp_rs = total * ((Number(docData.dp_pct)||0)/100);
-            }
-
-            const idx = db.findIndex(r => r.id === State[type].id);
-            if (idx >= 0) db[idx] = docData; else db.push(docData);
-            
-            saveDB(type, db); State[type].id = docData.id; State[type].isDirty = false;
-            setBadge(type, '✓ Saved Successfully', 'save'); toggleButtons(type);
-        }
-
-        function saveAsNew(type) { document.getElementById(`${type.charAt(0)}_voucher`).value = getNextVoucher(type); State[type].id = null; saveDocument(type); }
-
-        function loadDocument(type, id) {
-            if (State[type].isDirty && !confirm("Discard unsaved changes?")) return;
-            const doc = getDB(type).find(x => x.id === id); if (!doc) return;
-            State[type].id = id; State[type].isDirty = false;
-            const pre = type.charAt(0);
-
-            ['voucher','date','name','contact','address','staff'].forEach(f => document.getElementById(`${pre}_${f}`).value = doc[f]||'');
-            
-            if(type === 'receipt') {
-                const legacyDesc = doc.items?.[0]?.description || doc.product || '';
-                const legacyAmt = doc.items?.[0]?.rate || 0;
-                document.getElementById('r_receiptfor').value = doc.receiptfor || legacyDesc;
-                document.getElementById('r_amount').value = doc.amount || legacyAmt;
-            }
-            else if(type === 'quotation') {
-                document.getElementById('q_pan').value = doc.pan||'';
-                State[type].items = doc.items?.length ? doc.items : [{description:doc.product||'', qty:1, rate:Number(doc.amount)||0}];
-                renderQItems();
-            } else {
-                ['pan','model','storage','imei','cost','discount','dp_pct','tenure'].forEach(f => document.getElementById(`e_${f}`).value = doc[f]||'');
-            }
-
-            setBadge(type, '✏️ Editing Mode', 'edit'); toggleButtons(type); updatePreview(type); State[type].isDirty = false;
-        }
-
-        function newDocument(type) {
-            if (State[type].isDirty && !confirm("Discard unsaved changes?")) return;
-            State[type].id = null; State[type].isDirty = false; const pre = type.charAt(0);
-            
-            document.querySelectorAll(`.track-${pre}`).forEach(el => el.value = '');
-            document.getElementById(`${pre}_voucher`).value = getNextVoucher(type);
-            
-            const today = new Date(); const offset = today.getTimezoneOffset() * 60000;
-            document.getElementById(`${pre}_date`).value = new Date(today - offset).toISOString().split('T')[0];
-            
-            const cachedName = localStorage.getItem('cachedStaffName') || 'Nawaraj Dhital';
-            document.getElementById(`${pre}_staff`).value = cachedName;
-
-            if (type === 'quotation') {
-                State[type].items = [{description:'',qty:1,rate:0}];
-                renderQItems();
-            } else if (type === 'emi') {
-                document.getElementById('e_discount').value = 0;
-            }
-
-            setBadge(type, '', 'none'); toggleButtons(type); updatePreview(type); State[type].isDirty = false;
-        }
-
-        window.onload = function() {
-            loadDocumentBranch();
-            document.querySelectorAll('.track-r').forEach(el => el.addEventListener('input', () => updatePreview('receipt')));
-            document.querySelectorAll('.track-q').forEach(el => el.addEventListener('input', () => updatePreview('quotation')));
-            document.querySelectorAll('.track-e').forEach(el => el.addEventListener('input', () => updatePreview('emi')));
-            newDocument('receipt'); newDocument('quotation'); newDocument('emi');
-        };
-    </script>
+<header class="top"><div class="top-in">
+ <div class="row1">
+  <a href="index.html" aria-label="Home">⌂</a>
+  <h1>Document Generator<p>Receipts and quotations</p></h1>
+  <label class="sr" for="branch" hidden>Branch</label>
+  <select id="branch"></select>
+ </div>
+ <nav class="tabs" id="tabs"></nav>
+</div></header>
+
+<main class="wrap">
+ <div id="forms"></div>
+ <section class="pv">
+  <div class="pv-h"><h2>Preview</h2><span id="badge" class="badge" hidden></span></div>
+  <div id="warn" hidden>This is too long to fit on one page. Shorten the text so nothing is cut off when printed.</div>
+  <div id="stage"><div id="doc"></div></div>
+ </section>
+</main>
+
+<div id="bar"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal"><div class="mc">
+ <div class="mh"><h2 id="mt"></h2><button data-a="close" aria-label="Close">×</button></div>
+ <div class="mb"><input id="srch" class="srch" type="search" placeholder="Search by number, name, phone, item…" autocomplete="off"><div id="ml"></div></div>
+</div></div>
+<div id="imp"><div class="mc"><div class="mh"><h2>Import items from Excel</h2><button data-a="closeImp" aria-label="Close">×</button></div><div class="mb"><input type="file" id="impf" class="srch" accept=".xlsx,.xls,.csv"><div id="impd"><p class="empty">Choose an Excel or CSV file with your product list.</p></div></div></div></div>
+<div id="printMount"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(v)||0;
+const money=n=>num(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const BRANCHES=['Kamalpokhari','Jawalakhel','City Center','Bishal Bazar'];
+let branch='Kamalpokhari';
+
+// field: [key, label, type, inputmode, placeholder]
+const VN=['voucher','Number'],DT=['date','Date (AD)','date'],NM=['name','Name','text','','Full name'],PN=['pan','PAN (optional)','text','numeric'],
+ CT=['contact','Contact number','tel','tel','98XXXXXXXX'],AD=['address','Address','text','','City, District'];
+const T={
+ receipt:{p:'r',prefix:'CCP - ',label:'Receipt',short:'Receipt',long:'Receipt Generator',groups:[
+  ['Receipt details',[['voucher','Voucher No.'],DT,NM,CT,AD,['staff','Received by','text','','Staff name']]],
+  ['Payment',[['receiptfor','Receipt for','textarea','','Payment for…'],['amount','Amount (Rs.)','number','decimal','0.00']]]]},
+ quotation:{p:'q',prefix:'QT - ',label:'Quotation',short:'Quotation',long:'Quotation Generator',groups:[
+  ['Quotation details',[['voucher','Quotation No.'],DT,NM,PN,CT,AD,['staff','Prepared by','text','','Staff name']]]]},
+ emi:{p:'e',prefix:'EMI - ',label:'EMI quote',short:'Samsung EMI',long:'Samsung EMI Quotation',groups:[
+  ['Customer',[['voucher','Quotation No.'],DT,['name','Customer name','text','','Full name'],PN,CT,AD]],
+  ['Product & EMI',[['model','Model name'],['storage','Storage (GB)','text','numeric'],['imei','IMEI number','text','numeric'],
+   ['cost','Cost price (Rs.)','number','decimal'],['discount','Discount (Rs.)','number','decimal'],['dp_pct','Down payment (%)','number','decimal','e.g. 10'],
+   ['tenure','Tenure (months)','number','numeric','12'],['staff','Prepared by','text','','Staff name']]]]}
+};
+const S={tab:'receipt',items:[],receipt:{id:null,dirty:false},quotation:{id:null,dirty:false},emi:{id:null,dirty:false}};
+const blankItem=()=>({description:'',qty:1,rate:''});
+
+/* ---------- storage ---------- */
+const getDB=t=>{try{return JSON.parse(localStorage.getItem(`pranish_${t}s`)||'[]')}catch{return[]}};
+const setDB=(t,db)=>localStorage.setItem(`pranish_${t}s`,JSON.stringify(db));
+function nextVoucher(t){let m=0;getDB(t).forEach(d=>{const x=String(d.voucher||'').match(/\d+/);if(x)m=Math.max(m,+x[0])});return T[t].prefix+String(m+1).padStart(2,'0')}
+
+/* ---------- helpers ---------- */
+function bs(ad){try{const C=[window.NepaliDate,window.NepaliDate?.default,window.nepaliDateConverter,window.nepaliDateConverter?.default].find(x=>typeof x==='function');
+ if(!C)return'';const[y,m,d]=ad.split('-').map(Number);const n=new C(new Date(Date.UTC(y,m-1,d,12)));
+ return`${n.getYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`}catch{return''}}
+function fdate(ad,short){if(!ad)return'—';const[y,m,d]=ad.split('-').map(Number);if(!y)return'—';
+ const s=new Date(y,m-1,d).toLocaleDateString('en-GB',{day:short?'2-digit':'numeric',month:'short',year:'numeric'});
+ if(short)return s;const b=bs(ad);return b?`${s} (${b})`:s}
+function words(n){const tp=Math.round(num(n)*100),r=Math.floor(tp/100),p=tp%100;
+ const o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],
+ te=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const c=x=>x<20?o[x]:x<100?te[x/10|0]+(x%10?' '+o[x%10]:''):o[x/100|0]+' Hundred'+(x%100?' '+c(x%100):'');
+ let s='',rem=r;for(const[u,nm]of[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand'],[1,'']]){const q=Math.floor(rem/u);rem%=u;if(q)s+=c(q)+(nm?' '+nm:'')+' '}
+ return(s.trim()||'Zero')+' Rupees'+(p?` and ${c(p)} Paisa`:'')+' Only.'}
+const itemsTotal=it=>it.reduce((s,i)=>s+num(i.qty)*num(i.rate),0);
+const emiCalc=d=>{const total=num(d.cost)-num(d.discount),dp=total*num(d.dp_pct)/100;return{total,dp,loan:total-dp}};
+const docAmount=(t,d)=>t==='receipt'?num(d.amount):t==='quotation'?(d.amount??itemsTotal(d.items||[])):emiCalc(d).loan;
+function toast(m,err){const e=$('toast');e.textContent=m;e.className='on'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
+
+/* ---------- form building ---------- */
+function inp(p,[k,l,t='text',m='',ph='']){return`<div class="fg"><label for="${p}_${k}">${l}</label>`+(t==='textarea'
+ ?`<textarea id="${p}_${k}" data-k="${k}" rows="2" placeholder="${ph}"></textarea>`
+ :`<input id="${p}_${k}" data-k="${k}" type="${t}"${m?` inputmode="${m}"`:''} placeholder="${ph}" autocomplete="off" enterkeyhint="next"${t==='number'?' min="0" step="any"':''}>`)+`</div>`}
+function buildForms(){
+ $('tabs').innerHTML=Object.entries(T).map(([k,v])=>`<button class="tab" data-tab="${k}"><span class="sm">${v.short}</span><span class="lg">${v.long}</span></button>`).join('');
+ $('forms').innerHTML=Object.entries(T).map(([k,v])=>`<section class="panel" id="p_${k}" hidden>
+  <button class="saved" data-a="list">📁 Saved ${v.label.toLowerCase()}s</button>${k==='receipt'?'<button class="saved" data-a="pick">👤 Fill from saved customers</button>':''}
+  ${v.groups.map(([h,fs],i)=>`<h2>${h}</h2>${fs.map(f=>inp(v.p,f)).join('')}`).join('')}
+  ${k==='quotation'?'<h2>Items</h2><div id="q_items"></div><button class="add" data-a="addItem">+ Add item</button><button class="add" data-a="import" style="margin-top:8px">📥 Import items from Excel</button>':''}</section>`).join('');
+ $('branch').innerHTML=BRANCHES.map(b=>`<option>${b}</option>`).join('');
+}
+function renderItems(){
+ $('q_items').innerHTML=S.items.map((it,i)=>`<div class="item"><div class="item-h"><span>Item ${i+1}</span>${S.items.length>1?`<button data-a="rmItem" data-i="${i}">Remove</button>`:''}</div>
+  <div class="fg"><label>Description</label><textarea data-i="${i}" data-f="description" rows="2">${esc(it.description)}</textarea></div>
+  <div class="two"><div class="fg"><label>Qty</label><input data-i="${i}" data-f="qty" type="number" inputmode="numeric" min="0" value="${esc(it.qty)}"></div>
+  <div class="fg"><label>Rate (Rs.)</label><input data-i="${i}" data-f="rate" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.rate)}" placeholder="0"></div></div></div>`).join('');
+}
+
+/* ---------- read / write ---------- */
+function read(t){const d={};document.querySelectorAll(`#p_${t} [data-k]`).forEach(e=>d[e.dataset.k]=e.value);
+ if(t==='quotation')d.items=S.items.map(i=>({description:i.description,qty:num(i.qty),rate:num(i.rate)}));return d}
+function write(t,d){document.querySelectorAll(`#p_${t} [data-k]`).forEach(e=>e.value=d[e.dataset.k]??'');
+ if(t==='receipt'){const x=$('r_receiptfor'),a=$('r_amount');if(!x.value)x.value=d.items?.[0]?.description||d.product||'';if(!a.value)a.value=d.items?.[0]?.rate||''}
+ if(t==='quotation'){S.items=d.items?.length?d.items.map(i=>({...i})):[{description:d.product||'',qty:1,rate:num(d.amount)||''}];renderItems()}}
+
+/* ---------- preview templates ---------- */
+const v=x=>esc(x)||'—',ml=x=>esc(x).replace(/\n/g,'<br>')||'—';
+const row=(l,val,full,st)=>`<div class="r${full?' full':''}"><div class="l">${l}:</div><div class="v"${st?` style="${st}"`:''}>${val}</div></div>`;
+const head=()=>`<div class="hd"><div class="co">Pranish Apple Store and Service Centre Pvt. Ltd.</div><div class="sub">${esc(branch)} | Phone No. : 9708080830</div><div class="sub">Email: Pranishstorejawalakhel@gmail.com</div></div><div class="hl"></div>
+ <div class="pan"><span>PAN/ VAT No.</span><div class="pb">${[...'619884275'].map(d=>`<div class="pd">${d}</div>`).join('')}</div></div>`;
+const sig=(lbl,name,extra='')=>`<div class="sig"><div class="sb"><div class="sl"></div><div class="sgl">${lbl}</div><div class="sn">${v(name)}</div>${extra}</div></div>`;
+const half=d=>`<div class="half">${head()}<div class="title">Payment Receipt Voucher</div><div class="meta">
+ ${row('Voucher No',v(d.voucher))}${row('Date',fdate(d.date))}${row('Received From',v(d.name))}${row('Contact No',v(d.contact))}
+ ${row('Address',v(d.address),1)}${row('Receipt For',ml(d.receiptfor),1,'font-weight:600')}${row('Amount',money(d.amount)+'/-',1,'font-weight:700')}</div>
+ <div class="words"><b>Amount in Words:</b> ${words(d.amount)}</div><hr><div class="note">This receipt is computer generated and is valid with authorized signature and stamp.</div>
+ ${sig('Received By',d.staff,'<div class="sm">Authorized Signature &amp; Stamps</div>')}</div>`;
+const cust=d=>`<div class="meta">${row('Quotation No',v(d.voucher))}${row('Date',fdate(d.date))}${row('Name',v(d.name))}${row('PAN',v(d.pan))}${row('Contact No',v(d.contact))}${row('Address',v(d.address))}</div>`;
+const lines=i=>String(i.description||'').split('\n').reduce((x,l)=>x+Math.max(1,Math.ceil(l.length/44)),0);
+const rowH=i=>3.6+5.2*(lines(i)||1);
+const capOf=(p,last)=>(p?191:180)-(last?70:9);
+function paginate(items){const pages=[[]],sum=a=>a.reduce((x,i)=>x+rowH(i),0);
+ items.forEach(it=>{let p=pages.length-1;if(sum(pages[p])+rowH(it)>capOf(p,false)&&pages[p].length){pages.push([]);p++}pages[p].push(it)});
+ const p=pages.length-1;if(pages[p].length>1&&sum(pages[p])>capOf(p,true))pages.push([pages[p].pop()]);return pages}
+const TPL={
+ receipt:d=>`<div class="document doc-receipt">${half(d)}<div class="cut"><span>✂</span><i></i></div>${half(d)}</div>`,
+ quotation(d){const it=d.items||[],tot=itemsTotal(it),pg=paginate(it),n=pg.length;let k=0,run=0;
+  const hd=(first)=>first?`<div class="title">Quotation / Estimate</div>${cust(d)}`:`<div class="title" style="margin-bottom:4px">Quotation / Estimate (continued)</div><div class="qm"><span><b>No:</b> ${v(d.voucher)}</span><span><b>Date:</b> ${fdate(d.date)}</span><span><b>Name:</b> ${v(d.name)}</span></div>`;
+  const pages=pg.map((rs,pi)=>{const first=!pi,last=pi===n-1,tr=[];let used=0;
+   if(!first){tr.push(`<tr class="cf"><td></td><td colspan="3" class="rt">Brought forward</td><td class="rt">${money(run)}/-</td></tr>`);used+=8.8}
+   rs.forEach(x=>{k++;run+=num(x.qty)*num(x.rate);used+=rowH(x);tr.push(`<tr><td class="c">${k}</td><td>${ml(x.description)}</td><td class="c">${num(x.qty)}</td><td class="rt" style="width:95px">${money(x.rate)}</td><td class="rt" style="width:125px">${money(num(x.qty)*num(x.rate))}/-</td></tr>`)});
+   while(used+8.8<=capOf(pi,last)){tr.push('<tr><td class="c">&nbsp;</td><td></td><td></td><td></td><td></td></tr>');used+=8.8}
+   if(!last)tr.push(`<tr class="cf"><td></td><td colspan="3" class="rt">Carried forward</td><td class="rt">${money(run)}/-</td></tr>`);
+   return`<div class="document doc-quotation">${head()}${hd(first)}<table class="qt"><thead><tr><th class="c">S.N.</th><th>Item Description</th><th class="c">Qty</th><th class="rt">Rate</th><th class="rt">Amount</th></tr></thead><tbody>${tr.join('')}</tbody>
+   ${last?`<tfoot><tr><td colspan="4" class="rt" style="font-weight:700;border-top:1px solid #000">TOTAL AMOUNT</td><td class="rt" style="font-weight:700;border-top:1px solid #000">${money(tot)}/-</td></tr></tfoot>`:''}</table>
+   ${last?`<div class="words"><b>Amount in Words:</b> ${words(tot)}</div><div class="qn"><b>Note:</b><br>1. All prices are inclusive of VAT.<br>2. Valid for 1 week and subject to stock availability.</div>${sig('Prepared By',d.staff)}`:'<div style="flex:1"></div>'}
+   <div class="pgn">${last?'':'Continued on next page · '}Page ${pi+1} of ${n}</div></div>`}).join('');
+  return`<div class="qdoc">${pages}</div>`},
+ emi(d){const c=emiCalc(d),r=(a,b,st)=>`<tr><td>${a}</td><td${st?` style="${st}"`:''}>${b}</td></tr>`;
+  return`<div class="document doc-emi">${head()}<div class="title">Quotation / Estimate</div>${cust(d)}
+  <div class="greet">Dear Sir/Madam,<br>We are pleased to provide the quotation for Samsung Mobile as per the details mentioned below:</div>
+  <table class="emi"><thead><tr><th>Description</th><th>Product Details</th></tr></thead><tbody>
+  ${r('Model Name',v(d.model))}${r('Storage (GB)',v(d.storage))}${r('IMEI Number',v(d.imei))}${r('Cost Price (Rs.)',money(d.cost))}${r('Discount (Rs.)',money(d.discount))}
+  ${r('Total Amount (Rs.)',money(c.total),'font-weight:700')}${r('Down Payment (Rs.)',money(c.dp))}${r('Tenure',d.tenure?esc(d.tenure)+' Months':'—')}${r('Loan Amount (Rs.)',money(c.loan),'font-weight:700')}</tbody></table>
+  <div class="tc">*Terms and Conditions:<br>All rates are inclusive of 13% VAT.<br>Validity: 30 Days<br>Financed By Hulas Finserv Hire Purchase Ltd.</div>${sig('Prepared By',d.staff)}</div>`}
+};
+
+/* ---------- render ---------- */
+function fit(){const d=$('doc').firstElementChild,st=$('stage'),w=st.clientWidth;if(!d||w<50)return;
+ const s=Math.min(1,w/d.offsetWidth);$('doc').style.transform=`scale(${s})`;$('doc').style.marginLeft=Math.max(0,(w-d.offsetWidth*s)/2)+'px';st.style.height=d.offsetHeight*s+'px'}
+function refresh(){const t=S.tab;$('doc').innerHTML=TPL[t](read(t));fit();
+ const el=$('doc').firstElementChild;
+ $('warn').hidden=!(t==='receipt'?[...el.querySelectorAll('.half')].some(h=>h.scrollHeight>h.clientHeight+1):t==='emi'?el.scrollHeight>el.clientHeight+1:[...el.querySelectorAll(".doc-quotation")].some(h=>h.scrollHeight>h.clientHeight+1));
+ const e=S[t].id!==null,b=$('badge');b.hidden=!e;b.className='badge edit';b.textContent='Editing saved '+T[t].label.toLowerCase();bar()}
+function bar(){const e=S[S.tab].id!==null,pv=document.body.classList.contains('sp');
+ $('bar').innerHTML=`<button class="b2 mob" data-a="preview">${pv?'Edit':'Preview'}</button><button class="bp" data-a="save">${e?'Update':'Save'}</button>${e?'<button class="bw" data-a="saveNew">Save as new</button>':''}<button class="bd" data-a="print">Print / PDF</button><button class="b2" data-a="new">New</button>`}
+function setTab(t){S.tab=t;document.body.classList.remove('sp');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+ Object.keys(T).forEach(k=>$('p_'+k).hidden=k!==t);refresh();scrollTo(0,0)}
+function setBranch(b){if(!BRANCHES.includes(b))return;branch=b;$('branch').value=b;localStorage.setItem('documentBranch',b);refresh()}
+
+/* ---------- actions ---------- */
+function newDoc(t,force){if(!force&&S[t].dirty&&!confirm('Discard unsaved changes?'))return;
+ document.querySelectorAll(`#p_${t} [data-k]`).forEach(e=>e.value='');
+ const p=T[t].p;$(p+'_voucher').value=nextVoucher(t);
+ const n=new Date();$(p+'_date').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ $(p+'_staff').value=localStorage.getItem('cachedStaffName')||'Nawaraj Dhital';
+ if(t==='emi')$('e_discount').value=0;
+ if(t==='quotation'){S.items=[blankItem()];renderItems()}
+ S[t].id=null;S[t].dirty=false;if(t===S.tab)refresh()}
+function save(t,asNew){const d=read(t),db=getDB(t);
+ if(asNew){d.voucher=nextVoucher(t);write(t,d);S[t].id=null}
+ const no=String(d.voucher).trim();if(!no)return toast('Enter a number first.',1);
+ if(db.some(x=>String(x.voucher).toLowerCase()===no.toLowerCase()&&x.id!==S[t].id))return toast(`${no} already exists. Use a different number.`,1);
+ const doc={...d,voucher:no,id:S[t].id||Date.now().toString(),branch};
+ if(t==='receipt')doc.amount=num(d.amount);if(t==='quotation')doc.amount=itemsTotal(d.items);
+ const i=db.findIndex(x=>x.id===doc.id);i>=0?db[i]=doc:db.push(doc);
+ try{setDB(t,db)}catch{return toast('Could not save: browser storage is full or blocked.',1)}
+ S[t].id=doc.id;S[t].dirty=false;refresh();toast(i>=0?'Updated':'Saved')}
+function loadDoc(t,id){const d=getDB(t).find(x=>x.id===id);if(!d)return;if(S[t].dirty&&!confirm('Discard unsaved changes?'))return;
+ if(d.branch&&BRANCHES.includes(d.branch))setBranch(d.branch);
+ write(t,d);S[t].id=id;S[t].dirty=false;closeModal();setTab(t)}
+function openList(){mode='saved';$('srch').placeholder='Search by number, name, phone, item…';const t=S.tab;$('mt').textContent='Saved '+T[t].label.toLowerCase()+'s';$('srch').value='';drawList();$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on')}
+function drawList(){if(mode==='pick')return drawPick();const t=S.tab,q=$('srch').value.toLowerCase();
+ const sum=d=>t==='receipt'?d.receiptfor:t==='quotation'?(d.items||[]).map(i=>i.description).filter(Boolean).join(', '):[d.model,d.storage&&d.storage+' GB'].filter(Boolean).join(' · ');
+ const list=getDB(t).slice().reverse().filter(d=>!q||[d.voucher,d.name,d.contact,sum(d)].join(' ').toLowerCase().includes(q));
+ $('ml').innerHTML=list.length?list.map(d=>`<div class="card"><div class="i"><b>${esc(d.voucher)}</b> <small style="display:inline">${fdate(d.date,1)}</small><small>${esc(d.name||'No name')}${d.contact?' · '+esc(d.contact):''}</small><small>${esc(sum(d))||'—'}</small></div>
+  <div class="m">Rs. ${money(docAmount(t,d))}</div><button data-a="open" data-id="${d.id}" aria-label="Edit">✏️</button><button class="del" data-a="del" data-id="${d.id}" aria-label="Delete">🗑</button></div>`).join('')
+  :`<div class="empty">${q?'Nothing matches your search.':'No documents saved yet.'}</div>`}
+function delDoc(id){const t=S.tab,d=getDB(t).find(x=>x.id===id);if(!d||!confirm(`Delete ${d.voucher}? This cannot be undone.`))return;
+ setDB(t,getDB(t).filter(x=>x.id!==id));if(S[t].id===id){S[t].id=null;refresh()}drawList();toast('Deleted')}
+
+async function printDoc(){const t=S.tab,src=$('doc').firstElementChild.cloneNode(true);
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!ios||typeof html2pdf!=='function'){const m=$('printMount');m.replaceChildren(src);document.body.classList.add('printing');
+  addEventListener('afterprint',()=>{document.body.classList.remove('printing');m.replaceChildren()},{once:true});setTimeout(()=>print(),60);return}
+ const host=document.createElement('div');Object.assign(host.style,{position:'fixed',left:0,top:0,width:'210mm',background:'#fff',zIndex:10000,pointerEvents:'none'});
+ host.appendChild(src);document.body.appendChild(host);toast('Preparing PDF…');
+ try{await Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1500))]);await new Promise(r=>setTimeout(r,100));
+  const fn=`${t}-${($(T[t].p+'_voucher').value||t).replace(/[^a-z0-9_-]+/gi,'-')}.pdf`;
+  const pdf=await html2pdf().set({margin:0,filename:fn,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff',scrollX:0,scrollY:0},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:t==='quotation'?['css']:[]}}).from(src).toPdf().get('pdf');
+  if(t!=='quotation')while(pdf.getNumberOfPages()>1)pdf.deletePage(pdf.getNumberOfPages());
+  const blob=pdf.output('blob'),file=new File([blob],fn,{type:'application/pdf'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:fn});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();toast('PDF downloaded. Open it from your downloads to print.');
+ }catch(e){console.error(e);toast('PDF export failed. Try Share → Print in Safari.',1)}finally{host.remove()}}
+
+/* ---------- customer picker ---------- */
+let PK=[],mode='saved',IMP=null;
+function openPick(){mode='pick';$('mt').textContent='Fill from saved customers';$('srch').value='';$('srch').placeholder='Search name, address or number';drawList();$('modal').classList.add('on')}
+function drawPick(){const q=$('srch').value.toLowerCase(),seen=new Set();PK=[];
+ ['emi','quotation'].flatMap(t=>getDB(t).map(d=>({...d,src:t}))).sort((a,b)=>b.id-a.id).forEach(d=>{const k=((d.name||'')+'|'+(d.contact||'')).toLowerCase().trim();
+  if(k==='|'||seen.has(k)||(q&&![d.name,d.address,d.contact].join(' ').toLowerCase().includes(q)))return;seen.add(k);PK.push(d)});
+ $('ml').innerHTML=PK.length?`<table class="pt"><thead><tr><th>S.N.</th><th>Name</th><th>Address</th><th>Number</th></tr></thead><tbody>${PK.map((d,i)=>`<tr class="k" data-a="fill" data-n="${i}"><td>${i+1}</td><td><b>${esc(d.name||'—')}</b><div class="pt-s" style="color:#6b7280">${d.src==='emi'?'Samsung EMI':'Quotation'}</div></td><td>${esc(d.address||'—')}</td><td>${esc(d.contact||'—')}</td></tr>`).join('')}</tbody></table>`
+ :`<div class="empty">${q?'No customer matches.':'No customers yet. Save a quotation or Samsung EMI quote first.'}</div>`}
+function fillCust(e){const d=PK[+e.dataset.n];if(!d)return;$('r_name').value=d.name||'';$('r_contact').value=d.contact||'';$('r_address').value=d.address||'';S.receipt.dirty=true;closeModal();refresh();toast('Customer details filled')}
+
+/* ---------- Excel import ---------- */
+const cn=x=>{const n=parseFloat(String(x).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n};
+const colName=i=>(i>25?String.fromCharCode(64+(i/26|0)):'')+String.fromCharCode(65+i%26);
+function openImp(){IMP=null;$('impf').value='';$('impd').innerHTML='<p class="empty">Choose an Excel or CSV file with your product list.</p>';$('imp').classList.add('on')}
+function closeImp(){$('imp').classList.remove('on')}
+function loadSheet(name){const rows=XLSX.utils.sheet_to_json(IMP.wb.Sheets[name],{header:1,blankrows:false,defval:''});
+ const w=Math.max(0,...rows.map(r=>r.length)),h=(rows[0]||[]).map(x=>String(x));
+ const g=re=>h.findIndex(x=>re.test(x));
+ IMP={...IMP,sheet:name,rows,w,hdr:isNaN(parseFloat(h[Math.min(2,w-1)]))&&g(/name|product|item|desc|particular|qty|rate|price/i)>=0,
+  n:Math.max(0,g(/name|product|item|desc|particular/i)),q:g(/qty|quantity/i),r:g(/rate|price|mrp|amount/i)};
+ if(IMP.r<0)IMP.r=Math.min(2,w-1);drawImp()}
+function impItems(){const f=IMP.mode==='ex'?1+IMP.vat/100:1;
+ return IMP.rows.slice(IMP.hdr?1:0).filter(r=>String(r[IMP.n]??'').trim()).map(r=>({description:String(r[IMP.n]).trim(),qty:IMP.q<0?1:(cn(r[IMP.q])||1),rate:Math.round(cn(r[IMP.r])*f*100)/100}))}
+function drawImp(){const I=IMP,items=impItems(),h=I.rows[0]||[];
+ const opts=(sel,none)=>(none?`<option value="-1"${sel<0?' selected':''}>— none (qty = 1) —</option>`:'')+Array.from({length:I.w},(_,i)=>`<option value="${i}"${i===sel?' selected':''}>${colName(i)}${I.hdr&&h[i]!==''?': '+esc(String(h[i]).slice(0,28)):''}</option>`).join('');
+ const sel=(k,l,o)=>`<div class="fg"><label>${l}</label><select data-imp="${k}">${o}</select></div>`;
+ $('impd').innerHTML=`${I.wb.SheetNames.length>1?sel('sheet','Sheet',I.wb.SheetNames.map(n=>`<option${n===I.sheet?' selected':''}>${esc(n)}</option>`).join('')):''}
+  <div class="fg ck"><label><input type="checkbox" data-imp="hdr"${I.hdr?' checked':''}> First row contains column headings</label></div>
+  ${sel('n','Product name column',opts(I.n))}${sel('q','Quantity column',opts(I.q,1))}${sel('r','Rate column',opts(I.r))}
+  ${sel('mode','Rates in this file',`<option value="in"${I.mode==='in'?' selected':''}>Include VAT (use as is)</option><option value="ex"${I.mode==='ex'?' selected':''}>Exclude VAT (add VAT)</option>`)}
+  ${I.mode==='ex'?`<div class="fg"><label>VAT rate (%) — rate × ${(1+I.vat/100).toFixed(2)}</label><input type="number" inputmode="decimal" min="0" step="any" value="${I.vat}" data-imp="vat"></div>`:''}
+  ${sel('append','Existing items',`<option value="1"${I.append?' selected':''}>Add to current items</option><option value="0"${I.append?'':' selected'}>Replace current items</option>`)}
+  <table class="pt"><thead><tr><th>Product</th><th>Qty</th><th>Rate (incl. VAT)</th></tr></thead><tbody>${items.slice(0,5).map(x=>`<tr><td>${esc(x.description)}</td><td>${x.qty}</td><td>${money(x.rate)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">No rows found with this column choice.</td></tr>'}</tbody></table>
+  <p class="pt-s" style="margin:8px 0">${items.length} item${items.length==1?'':'s'} will be imported${items.length>5?' (first 5 shown)':''}.</p>
+  <button class="bp" style="width:100%" data-a="doImport"${items.length?'':' disabled'}>Import ${items.length} items</button>`}
+function doImport(){const items=impItems();if(!items.length)return;
+ const blank=S.items.every(i=>!String(i.description).trim()&&!num(i.rate));
+ S.items=IMP.append&&!blank?S.items.concat(items):items;S.quotation.dirty=true;renderItems();refresh();closeImp();toast(`${items.length} items imported`)}
+function readFile(file){if(!file)return;if(typeof XLSX==='undefined')return toast('Excel reader did not load. Check your internet connection.',1);
+ const r=new FileReader();r.onload=()=>{try{const wb=XLSX.read(r.result,{type:'array'});IMP={wb,mode:'in',vat:13,append:true};loadSheet(wb.SheetNames[0])}catch{toast('Could not read this file.',1)}};r.readAsArrayBuffer(file)}
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='impf')return readFile(el.files[0]);const k=el.dataset.imp;if(!k||!IMP)return;
+ if(k==='sheet')return loadSheet(el.value);IMP[k]=el.type==='checkbox'?el.checked:['n','q','r'].includes(k)?+el.value:k==='vat'?num(el.value):k==='append'?el.value==='1':el.value;drawImp()});
+
+/* ---------- events ---------- */
+const A={
+ save:()=>save(S.tab),saveNew:()=>save(S.tab,1),print:printDoc,new:()=>newDoc(S.tab),list:openList,close:closeModal,pick:openPick,fill:fillCust,import:openImp,closeImp,doImport,
+ preview:()=>{document.body.classList.toggle('sp');bar();if(document.body.classList.contains('sp')){$('modal').scrollTop=0;requestAnimationFrame(()=>{fit();document.querySelector('.pv').scrollTop=0})}},
+ addItem:()=>{S.items.push(blankItem());S[S.tab].dirty=true;renderItems();refresh();const x=document.querySelectorAll('#q_items textarea');x[x.length-1]?.focus()},
+ rmItem:e=>{S.items.splice(+e.dataset.i,1);S[S.tab].dirty=true;renderItems();refresh()},
+ open:e=>loadDoc(S.tab,e.dataset.id),del:e=>delDoc(e.dataset.id)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-tab]');
+ if(b?.dataset.tab)return setTab(b.dataset.tab);if(b)A[b.dataset.a]?.(b);if(e.target.id==='modal')closeModal();if(e.target.id==='imp')closeImp()});
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='srch')return drawList();if(!el.closest('.panel'))return;
+ if(el.dataset.i!==undefined)S.items[+el.dataset.i][el.dataset.f]=el.value;
+ if(el.dataset.k==='staff')localStorage.setItem('cachedStaffName',el.value);
+ S[S.tab].dirty=true;refresh()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeImp()}});
+$('branch').addEventListener('change',e=>setBranch(e.target.value));
+addEventListener('resize',fit);
+addEventListener('beforeunload',e=>{if(Object.keys(T).some(k=>S[k].dirty)){e.preventDefault();e.returnValue=''}});
+
+buildForms();
+branch=localStorage.getItem('documentBranch');if(!BRANCHES.includes(branch))branch='Kamalpokhari';$('branch').value=branch;
+Object.keys(T).forEach(t=>newDoc(t,1));setTab('receipt');
+</script>
 </body>
 </html>
