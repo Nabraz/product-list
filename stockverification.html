@@ -3109,6 +3109,7 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) && Array.isArray(parsed.groups) && Array.isArray(parsed.departments)) {
+        if (!parsed.deptStock || typeof parsed.deptStock !== 'object') parsed.deptStock = {};
         return parsed;
       }
       console.error('Saved verification studio state is invalid; loading the built-in defaults.');
@@ -3490,6 +3491,20 @@ function renderSidebarBody() {
   }
 }
 
+function renderSidebarBodyPreservingFocus(inputId) {
+  const prev = document.getElementById(inputId);
+  const start = prev ? prev.selectionStart : null;
+  const end = prev ? prev.selectionEnd : null;
+  renderSidebarBody();
+  const next = document.getElementById(inputId);
+  if (next) {
+    next.focus();
+    if (start !== null && end !== null) {
+      try { next.setSelectionRange(start, end); } catch (e) {}
+    }
+  }
+}
+
 function renderSheetTabHtml() {
   const dept = getActiveDept();
   if (!dept) return `<div class="ui-card">No department found.</div>`;
@@ -3684,8 +3699,8 @@ function renderItemsTabHtml() {
       </div>
 
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-        <input class="ui-input" type="text" placeholder="Search items..." value="${escapeHtml(editorSearch)}"
-          oninput="editorSearch=this.value; renderSidebarBody();" style="flex:1;">
+        <input class="ui-input" id="editor-search-input" type="text" placeholder="Search items..." value="${escapeHtml(editorSearch)}"
+          oninput="editorSearch=this.value; renderSidebarBodyPreservingFocus('editor-search-input');" style="flex:1;">
         <label class="check-row" style="white-space:nowrap;">
           <input type="checkbox" ${editorShowDiscontinued ? "checked" : ""} onchange="editorShowDiscontinued=this.checked; renderSidebarBody();">
           Discontinued (${discCount})
@@ -3750,7 +3765,7 @@ function renderStockTabHtml() {
           <option value="ALL" ${stockFilterGroupId === "ALL" ? "selected" : ""}>All Selected Groups</option>
           ${activeGroups.map(g => `<option value="${escapeHtml(g.id)}" ${stockFilterGroupId === g.id ? "selected" : ""}>${escapeHtml(g.title.replace(/ STOCK$/i,''))}</option>`).join("")}
         </select>
-        <input class="ui-input" type="text" placeholder="Filter model..." value="${escapeHtml(stockSearch)}" oninput="stockSearch=this.value; renderSidebarBody();">
+        <input class="ui-input" id="stock-search-input" type="text" placeholder="Filter model..." value="${escapeHtml(stockSearch)}" oninput="stockSearch=this.value; renderSidebarBodyPreservingFocus('stock-search-input');">
       </div>
 
       <div class="stock-entry-wrap">
@@ -4232,10 +4247,11 @@ function executeReset() {
 function exportJSON() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  a.href = url;
   a.download = "pranish_stock_studio_backup.json";
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function importJSON(evt) {
@@ -4246,6 +4262,7 @@ function importJSON(evt) {
     try {
       const parsed = JSON.parse(e.target.result);
       if (parsed && (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) && Array.isArray(parsed.groups) && Array.isArray(parsed.departments)) {
+        if (!parsed.deptStock || typeof parsed.deptStock !== 'object') parsed.deptStock = {};
         state = parsed;
         saveState();
         setDensity(state.density || "compact");

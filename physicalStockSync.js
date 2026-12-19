@@ -72,7 +72,8 @@
 
     function parseNumber(value) {
         if (value === null || value === undefined || value === '') return 0;
-        const parsed = Number.parseFloat(String(value).replace(/,/g, '').replace(/[^0-9.-]/g, ''));
+        const match = String(value).replace(/,/g, '').match(/-?(?:\d+(?:\.\d+)?|\.\d+)/);
+        const parsed = match ? Number.parseFloat(match[0]) : NaN;
         return Number.isFinite(parsed) ? parsed : 0;
     }
 
@@ -103,13 +104,16 @@
                     const products = normalizeRows(response?.table);
                     const syncedAt = new Date().toISOString();
                     const serialized = JSON.stringify(products);
-                    global.localStorage.setItem('catalog_physicalstock_data', serialized);
-                    global.localStorage.setItem('inv_scan_products', serialized);
-                    global.localStorage.setItem('physicalStock', serialized);
-                    global.localStorage.setItem('physical_stock_synced_at', syncedAt);
-                    global.localStorage.setItem('catalog_physicalstock_time', syncedAt);
-                    global.localStorage.setItem('physical_stock_time', syncedAt);
-                    global.localStorage.setItem('catalog_global_time', syncedAt);
+                    const safeSet = (key, value) => {
+                        try { global.localStorage.setItem(key, value); } catch (error) { console.warn(`Unable to persist ${key}:`, error); }
+                    };
+                    safeSet('catalog_physicalstock_data', serialized);
+                    safeSet('inv_scan_products', serialized);
+                    safeSet('physicalStock', serialized);
+                    safeSet('physical_stock_synced_at', syncedAt);
+                    safeSet('catalog_physicalstock_time', syncedAt);
+                    safeSet('physical_stock_time', syncedAt);
+                    safeSet('catalog_global_time', syncedAt);
                     settled = true;
                     cleanup();
                     resolve({ products, syncedAt });

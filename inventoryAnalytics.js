@@ -12,7 +12,8 @@ const emptyWh = () => ({ CityCenter: 0, JwlA: 0, JwlB: 0, NewRoad: 0 });
 const text = value => value == null ? '' : String(value).trim();
 const numeric = value => {
   if (value == null || value === '' || value === '-') return 0;
-  const parsed = Number.parseFloat(String(value).replace(/,/g, '').trim());
+  const match = String(value).replace(/,/g, '').match(/-?(?:\d+(?:\.\d+)?|\.\d+)/);
+  const parsed = match ? Number.parseFloat(match[0]) : NaN;
   return Number.isFinite(parsed) ? parsed : 0;
 };
 const percent = (part, total) => total ? part / total * 100 : 0;
@@ -120,7 +121,8 @@ export function computeInventoryAnalytics(raw = []) {
   const allSuppliers=[...supplierMap.values()].map(x=>({supplier:x.supplier,skuCount:x.skuSet.size,totalQty:x.totalQty,totalValue:x.totalValue,avgRatePerUnit:x.totalQty?x.totalValue/x.totalQty:0})).sort((a,b)=>b.totalValue-a.totalValue||b.totalQty-a.totalQty);
   const crossSupplierItems=itemList.filter(item=>item.supplierSet.size>1).map(item=>{
     const rates=new Map();item.batches.forEach(row=>{if(row.supplier&&row.rate>0){if(!rates.has(row.supplier))rates.set(row.supplier,[]);rates.get(row.supplier).push(row.rate);}});
-    const averages=[...rates.values()].map(list=>list.reduce((a,b)=>a+b,0)/list.length), min=Math.min(...averages),max=Math.max(...averages);
+    const averages=[...rates.values()].map(list=>list.reduce((a,b)=>a+b,0)/list.length);
+    const min=averages.length?Math.min(...averages):0,max=averages.length?Math.max(...averages):0;
     return {itemCode:item.itemCode,itemName:item.itemName,suppliers:[...item.supplierSet].sort(),rateSpreadPercent:max?percent(max-min,max):0};
   }).sort((a,b)=>b.rateSpreadPercent-a.rateSpreadPercent);
   const supplierBreakdown=cap(allSuppliers);

@@ -187,7 +187,7 @@ function bs(ad){try{const C=[window.NepaliDate,window.NepaliDate?.default,window
 function fdate(ad,short){if(!ad)return'—';const[y,m,d]=ad.split('-').map(Number);if(!y)return'—';
  const s=new Date(y,m-1,d).toLocaleDateString('en-GB',{day:short?'2-digit':'numeric',month:'short',year:'numeric'});
  if(short)return s;const b=bs(ad);return b?`${s} (${b})`:s}
-function words(n){const tp=Math.round(num(n)*100),r=Math.floor(tp/100),p=tp%100;
+function words(n){const val=num(n);if(val<0)return'Minus '+words(-val);const tp=Math.round(val*100),r=Math.floor(tp/100),p=tp%100;
  const o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],
  te=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
  const c=x=>x<20?o[x]:x<100?te[x/10|0]+(x%10?' '+o[x%10]:''):o[x/100|0]+' Hundred'+(x%100?' '+c(x%100):'');
@@ -305,7 +305,7 @@ function drawList(){if(mode==='pick')return drawPick();const t=S.tab,q=$('srch')
  const sum=d=>t==='receipt'?d.receiptfor:t==='quotation'?(d.items||[]).map(i=>i.description).filter(Boolean).join(', '):[d.model,d.storage&&d.storage+' GB'].filter(Boolean).join(' · ');
  const list=getDB(t).slice().reverse().filter(d=>!q||[d.voucher,d.name,d.contact,sum(d)].join(' ').toLowerCase().includes(q));
  $('ml').innerHTML=list.length?list.map(d=>`<div class="card"><div class="i"><b>${esc(d.voucher)}</b> <small style="display:inline">${fdate(d.date,1)}</small><small>${esc(d.name||'No name')}${d.contact?' · '+esc(d.contact):''}</small><small>${esc(sum(d))||'—'}</small></div>
-  <div class="m">Rs. ${money(docAmount(t,d))}</div><button data-a="open" data-id="${d.id}" aria-label="Edit">✏️</button><button class="del" data-a="del" data-id="${d.id}" aria-label="Delete">🗑</button></div>`).join('')
+  <div class="m">Rs. ${money(docAmount(t,d))}</div><button data-a="open" data-id="${esc(d.id)}" aria-label="Edit">✏️</button><button class="del" data-a="del" data-id="${esc(d.id)}" aria-label="Delete">🗑</button></div>`).join('')
   :`<div class="empty">${q?'Nothing matches your search.':'No documents saved yet.'}</div>`}
 function delDoc(id){const t=S.tab,d=getDB(t).find(x=>x.id===id);if(!d||!confirm(`Delete ${d.voucher}? This cannot be undone.`))return;
  setDB(t,getDB(t).filter(x=>x.id!==id));if(S[t].id===id){S[t].id=null;refresh()}drawList();toast('Deleted')}
@@ -323,7 +323,7 @@ async function printDoc(){const t=S.tab,src=$('doc').firstElementChild.cloneNode
   if(t!=='quotation')while(pdf.getNumberOfPages()>1)pdf.deletePage(pdf.getNumberOfPages());
   const blob=pdf.output('blob'),file=new File([blob],fn,{type:'application/pdf'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:fn});return}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();toast('PDF downloaded. Open it from your downloads to print.');
+  const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('PDF downloaded. Open it from your downloads to print.');
  }catch(e){console.error(e);toast('PDF export failed. Try Share → Print in Safari.',1)}finally{host.remove()}}
 
 /* ---------- customer picker ---------- */
@@ -380,7 +380,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t
  if(b?.dataset.tab)return setTab(b.dataset.tab);if(b)A[b.dataset.a]?.(b);if(e.target.id==='modal')closeModal();if(e.target.id==='imp')closeImp()});
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='srch')return drawList();if(!el.closest('.panel'))return;
  if(el.dataset.i!==undefined)S.items[+el.dataset.i][el.dataset.f]=el.value;
- if(el.dataset.k==='staff')localStorage.setItem('cachedStaffName',el.value);
+ if(el.dataset.k==='staff')try{localStorage.setItem('cachedStaffName',el.value)}catch{}
  S[S.tab].dirty=true;refresh()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeImp()}});
 $('branch').addEventListener('change',e=>setBranch(e.target.value));

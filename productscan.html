@@ -156,15 +156,19 @@ async function selectBestRearCamera() {
     if (!devices || !devices.length) return null;
 
     // Filter to rear-facing cameras
-    const rearCameras = devices.filter(d =>
-      d.label.toLowerCase().includes('back') ||
-      d.label.toLowerCase().includes('rear') ||
-      d.label.toLowerCase().includes('environment')
-    );
+    const rearCameras = devices.filter(d => {
+      const label = (d.label || '').toLowerCase();
+      return label.includes('back') ||
+        label.includes('rear') ||
+        label.includes('environment');
+    });
     if (!rearCameras.length) return devices[0].id; // fallback
 
     // Prefer a camera labeled with "0" (primary sensor on many Android phones)
-    const primary = rearCameras.find(d => d.label.includes('camera2 0') || d.label.includes('back 0'));
+    const primary = rearCameras.find(d => {
+      const label = d.label || '';
+      return label.includes('camera2 0') || label.includes('back 0');
+    });
     if (primary) {
       console.log('Selected primary rear camera:', primary.label);
       return primary.id;
@@ -267,7 +271,10 @@ async function startScanner() {
       if (bestCameraId) {
         setScanStatus('Retrying with default camera…', 'warn');
         qrScanner.start({ facingMode: 'environment' }, scanConfig, handleScanSuccess, handleScanFailure)
-          .then(() => applyZoomAndFocus(qrScanner))
+          .then(async () => {
+            setScanStatus('Scan anywhere in frame — barcode or QR code.');
+            await applyZoomAndFocus(qrScanner);
+          })
           .catch(e => setScanStatus('Camera unavailable — use manual search.', 'warn'));
       } else {
         setScanStatus('Camera unavailable — use manual search.', 'warn');
@@ -278,10 +285,12 @@ async function startScanner() {
 let codeDebounce, fieldDebounce;
 document.getElementById('codeInput').addEventListener('input', () => {
   clearTimeout(codeDebounce);
+  clearTimeout(fieldDebounce);
   codeDebounce = setTimeout(searchByCodeManual, 300);
 });
 document.getElementById('fieldSearchInput').addEventListener('input', () => {
   clearTimeout(fieldDebounce);
+  clearTimeout(codeDebounce);
   fieldDebounce = setTimeout(searchByFieldsManual, 400);
 });
 window.addEventListener('load', () => {
