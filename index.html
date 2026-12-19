@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="physicalStockSync.js"></script>
 </head>
 <body class="text-gray-800" x-data="catalogApp()" x-init="init()" @scroll.window="handleScroll()">
 
@@ -26,13 +27,18 @@
             <span class="text-lg" x-text="activeTab === 'secondhand' ? '📱' : activeTab === 'list' ? '🎧' : activeTab === 'analytics' ? '📊' : '🧾'"></span>
                 <div>
                 <h1 class="text-sm font-bold text-gray-900 leading-tight" x-text="activeTab === 'secondhand' ? 'Second Hand DB' : activeTab === 'list' ? 'Accessories DB' : activeTab === 'analytics' ? 'Metrics' : 'Summary'"></h1>
-                    <p class="text-[9px] text-gray-400" x-text="lastSynced ? 'Synced: ' + lastSynced : 'Not synced'"></p>
+                    <p class="text-[9px]" :class="stockSyncError ? 'text-red-500' : 'text-gray-400'" :title="stockSyncError" x-text="stockSyncError || (lastSynced ? 'Synced: ' + lastSynced : 'Not synced')"></p>
                 </div>
             </div>
             <div class="flex items-center gap-1.5">
                 <a href="DocumentGenerator.html" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-semibold">
                     <span>📝</span>
                     <span>Docs</span>
+                </a>
+
+                <a href="stockverification.html" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-semibold">
+                    <span>📋</span>
+                    <span>Verify</span>
                 </a>
 
                 <a href="productscan.html" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-semibold">

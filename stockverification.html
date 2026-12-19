@@ -1,0 +1,4566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pranish Store — Physical Stock Verification Studio</title>
+<style>
+  :root {
+    --page-w: 210mm;
+    --page-h: 297mm;
+    --pad-x: 12.5mm;
+    --pad-top: 10mm;
+    --pad-bottom: 10mm;
+    --row-h: 16.5px;
+    --font-size: 10.8px;
+    --sidebar-w: 425px;
+    --ui-bg: #f1f5f9;
+    --ui-panel: #ffffff;
+    --ui-border: #cbd5e1;
+    --ui-text: #0f172a;
+    --ui-muted: #64748b;
+    --ui-accent: #2563eb;
+    --ui-accent-soft: #eff6ff;
+    --ui-success: #15803d;
+    --ui-danger: #dc2626;
+    --ui-warn: #b45309;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--ui-text);
+    background: #cbd5e1;
+  }
+
+  /* ==================== SPLIT WORKSPACE ==================== */
+  .app-shell {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+
+  /* ==================== LEFT SIDEBAR (QUICK ACTIONS) ==================== */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: 360px;
+    max-width: 480px;
+    height: 100vh;
+    background: var(--ui-bg);
+    border-right: 1px solid var(--ui-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    box-shadow: 2px 0 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .sidebar-header {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 12px 14px 10px;
+    flex-shrink: 0;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .brand-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .brand-sub {
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-weight: 500;
+  }
+
+  .btn-print-main {
+    background: #2563eb;
+    color: #fff;
+    border: 1px solid #1d4ed8;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
+    transition: background 0.15s;
+  }
+
+  .btn-print-main:hover {
+    background: #1d4ed8;
+  }
+
+  .stock-sync-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+
+  .stock-sync-bar button {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #3b82f6;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .stock-sync-bar button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .dept-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .dept-bar select {
+    flex: 1;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .dept-bar select:focus {
+    border-color: #60a5fa;
+  }
+
+  .icon-btn-dark {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .icon-btn-dark:hover {
+    background: #334155;
+  }
+
+  a.icon-btn-dark {
+    text-decoration: none;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #e2e8f0;
+    padding: 4px;
+    gap: 4px;
+    border-bottom: 1px solid var(--ui-border);
+    flex-shrink: 0;
+  }
+
+  .mode-tab {
+    border: none;
+    background: transparent;
+    color: #475569;
+    padding: 7px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .mode-tab:hover {
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .mode-tab.active {
+    background: #ffffff;
+    color: var(--ui-accent);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sidebar-footer {
+    padding: 8px 12px;
+    background: #ffffff;
+    border-top: 1px solid var(--ui-border);
+    display: flex;
+    gap: 6px;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* UI Cards & Form Elements */
+  .ui-card {
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    padding: 10px 11px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .ui-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .ui-card-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #334155;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .field-label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .ui-input, .ui-select {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5.5px 8px;
+    font-size: 12px;
+    color: #0f172a;
+    background: #fff;
+    outline: none;
+  }
+
+  .ui-input:focus, .ui-select:focus {
+    border-color: var(--ui-accent);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+
+  .ui-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+
+  .ui-btn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+
+  .ui-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .ui-btn.primary {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: #fff;
+  }
+
+  .ui-btn.primary:hover {
+    background: #1d4ed8;
+  }
+
+  .ui-btn.autofit {
+    background: #4f46e5;
+    border-color: #4338ca;
+    color: #fff;
+  }
+
+  .ui-btn.autofit:hover {
+    background: #4338ca;
+  }
+
+  .ui-btn.danger-outline {
+    color: #b91c1c;
+    border-color: #fca5a5;
+    background: #fef2f2;
+  }
+
+  .ui-btn.danger-outline:hover {
+    background: #fee2e2;
+  }
+
+  .ui-btn.danger-solid {
+    background: #dc2626;
+    border-color: #b91c1c;
+    color: #fff;
+  }
+
+  .ui-btn.sm {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+
+  /* Design Template Picker */
+  .template-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .tpl-card {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 7px 8px;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.15s;
+    text-align: left;
+  }
+
+  .tpl-card:hover {
+    border-color: #94a3b8;
+  }
+
+  .tpl-card.active {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+    box-shadow: 0 0 0 1px var(--ui-accent);
+  }
+
+  .tpl-swatch {
+    height: 6px;
+    border-radius: 3px;
+    margin-bottom: 5px;
+  }
+
+  .tpl-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .tpl-desc {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 1px;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Active Sortable Group Order List */
+  .autofit-notice {
+    font-size: 11px;
+    background: #eef2ff;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+    border-radius: 5px;
+    padding: 5px 8px;
+    margin-bottom: 8px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .autofit-notice.show {
+    display: flex;
+  }
+
+  .order-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: grab;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .order-item:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+
+  .order-item.dragging {
+    opacity: 0.45;
+    border-style: dashed;
+    border-color: var(--ui-accent);
+  }
+
+  .order-item.drag-over {
+    border-top: 2.5px solid var(--ui-accent);
+    background: #eff6ff;
+  }
+
+  .drag-handle {
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: grab;
+    user-select: none;
+    padding: 0 2px;
+  }
+
+  .order-num {
+    width: 19px;
+    height: 19px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .order-name {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .order-count {
+    font-size: 10.5px;
+    color: #64748b;
+    background: #e2e8f0;
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-weight: 700;
+  }
+
+  .order-actions {
+    display: flex;
+    gap: 2px;
+  }
+
+  .order-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .order-btn:hover {
+    background: #e2e8f0;
+  }
+
+  .order-btn.remove {
+    color: #b91c1c;
+  }
+
+  /* Master Group Checklist (Toggle per Department) */
+  .group-chip-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .group-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 7px;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    background: #f8fafc;
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.12s;
+  }
+
+  .group-chip:hover {
+    border-color: #94a3b8;
+  }
+
+  .group-chip.selected {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e3a8a;
+    font-weight: 600;
+  }
+
+  .group-chip span.chip-lbl {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .group-chip span.chip-cnt {
+    font-size: 10px;
+    color: #64748b;
+  }
+
+  /* ==================== EDIT ITEMS TAB ==================== */
+  .add-item-bar {
+    display: grid;
+    grid-template-columns: 1fr 86px auto;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .item-editor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: calc(100vh - 360px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .item-row-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 7px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .item-row-card.discontinued {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
+
+  .item-row-inputs {
+    display: grid;
+    grid-template-columns: 22px 1fr 86px;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .item-row-idx {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-align: center;
+  }
+
+  .item-row-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 26px;
+    gap: 6px;
+  }
+
+  .status-pill {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .status-pill.active {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+  }
+
+  .status-pill.discontinued {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+  }
+
+  .del-hint {
+    font-size: 10px;
+    color: #94a3b8;
+  }
+
+  /* ==================== EDIT STOCK TAB ==================== */
+  .stock-entry-wrap {
+    max-height: calc(100vh - 310px);
+    overflow-y: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+  }
+
+  .stock-entry-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 11px;
+  }
+
+  .stock-entry-table th {
+    position: sticky;
+    top: 0;
+    background: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 3px;
+    text-align: center;
+    font-size: 10.5px;
+    color: #334155;
+    z-index: 2;
+  }
+
+  .stock-entry-table th.col-m {
+    text-align: left;
+    padding-left: 6px;
+    width: 44%;
+  }
+
+  .stock-entry-table tr.grp-sep td {
+    background: #1e293b;
+    color: #fff;
+    font-weight: 700;
+    font-size: 10.5px;
+    padding: 4px 6px;
+    text-transform: uppercase;
+  }
+
+  .stock-entry-table td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 3px 2px;
+    vertical-align: middle;
+  }
+
+  .stock-entry-table td.m-cell {
+    padding-left: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .qty-inp {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 3px 2px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .qty-inp:focus {
+    border-color: var(--ui-accent);
+    background: #eff6ff;
+  }
+
+  /* Hide number spinners for cleaner typing */
+  .qty-inp::-webkit-outer-spin-button,
+  .qty-inp::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .cl-badge {
+    display: block;
+    text-align: center;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 3px 2px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #0f172a;
+    min-height: 21px;
+  }
+
+  .cl-badge.neg {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  .cl-badge.pos {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  /* ==================== RIGHT PREVIEW PANE ==================== */
+  .preview-pane {
+    flex: 1;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #cbd5e1;
+  }
+
+  .preview-topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .preview-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    color: #334155;
+  }
+
+  .stat-pill {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .stat-pill strong {
+    color: #0f172a;
+  }
+
+  .preview-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .preview-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .pages-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    transform-origin: top center;
+  }
+
+  /* ==================== A4 SHEET BASE ==================== */
+  .a4-page {
+    width: var(--page-w);
+    height: var(--page-h);
+    background: #ffffff;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.24);
+    padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    color: #000000;
+  }
+
+  .page-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .empty-sheet-msg {
+    margin: auto;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    padding: 30px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+  }
+
+  /* ==================== UNIFORM TABLE GEOMETRY (ALL TEMPLATES) ==================== */
+  .stock-section {
+    margin-bottom: var(--sec-gap, 9px);
+  }
+
+  .stock-section:last-child {
+    margin-bottom: 0;
+  }
+
+  table.stock-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  /* STRICT UNIFORM COLUMN WIDTHS ACROSS ALL SECTIONS & TEMPLATES */
+  table.stock-table col.col-sn    { width: 6.5%; }
+  table.stock-table col.col-model { width: 38.0%; }
+  table.stock-table col.col-op    { width: 10.8%; }
+  table.stock-table col.col-in    { width: 10.8%; }
+  table.stock-table col.col-out   { width: 10.8%; }
+  table.stock-table col.col-cl    { width: 10.8%; }
+  table.stock-table col.col-mrp   { width: 12.3%; }
+
+  table.stock-table th,
+  table.stock-table td {
+    padding: 0 4px;
+    height: var(--row-h);
+    line-height: 1.15;
+    font-size: var(--font-size);
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  table.stock-table thead th {
+    text-align: center;
+    font-weight: 700;
+    height: calc(var(--row-h) + 1.5px);
+  }
+
+  table.stock-table thead th.col-model-h {
+    text-align: left;
+    padding-left: 6px;
+  }
+
+  table.stock-table tbody td.td-sn {
+    text-align: center;
+    font-weight: 700;
+  }
+
+  table.stock-table tbody td.td-model {
+    text-align: left;
+    padding-left: 6px;
+  }
+
+  table.stock-table tbody td.td-num {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.stock-table tbody td.td-mrp {
+    text-align: right;
+    padding-right: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.stock-table tbody tr.total-row td {
+    font-weight: 700;
+    height: calc(var(--row-h) + 1.5px);
+  }
+
+  table.stock-table tbody tr.total-row td.td-model {
+    letter-spacing: 0.35px;
+  }
+
+  .sig-block {
+    margin-top: auto;
+    padding-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    font-size: 8.5pt;
+  }
+
+  .sig-col {
+    text-align: center;
+  }
+
+  .sig-line {
+    border-top: 1px solid #334155;
+    padding-top: 3px;
+    color: #334155;
+    font-weight: 600;
+  }
+
+  .page-footer {
+    margin-top: 6px;
+    padding-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8pt;
+    color: #475569;
+  }
+
+  /* ==================== DESIGN 1: CLASSIC EXCEL (ORIGINAL LMC) ==================== */
+  .tpl-classic {
+    font-family: "Aptos Narrow", "Calibri", "Segoe UI", Arial, sans-serif;
+  }
+
+  .tpl-classic .doc-header {
+    text-align: center;
+    margin-bottom: 5px;
+    line-height: 1.12;
+  }
+
+  .tpl-classic .doc-store {
+    font-family: "Tahoma", Arial, sans-serif;
+    font-size: 20pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .tpl-classic .doc-sub {
+    font-family: "Tahoma", Arial, sans-serif;
+    font-size: 12pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .tpl-classic .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 8px;
+    font-size: 9.5pt;
+  }
+
+  .tpl-classic .meta-val {
+    display: inline-block;
+    min-width: 135px;
+    border-bottom: 1px solid #000;
+    padding: 0 4px 1px;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+
+  .tpl-classic .section-banner {
+    background: #000000;
+    color: #ffffff;
+    font-size: 9.2pt;
+    font-weight: 700;
+    padding: 2.5px 6px;
+    text-transform: uppercase;
+    margin-bottom: 2.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tpl-classic .section-banner .sec-badge {
+    display: none;
+  }
+
+  .tpl-classic table.stock-table {
+    border: 1.25px solid #000000;
+  }
+
+  .tpl-classic table.stock-table th,
+  .tpl-classic table.stock-table td {
+    border: 0.75px solid #000000;
+  }
+
+  .tpl-classic table.stock-table thead th {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  .tpl-classic table.stock-table tbody tr.total-row td {
+    border-top: 1.25px solid #000;
+    border-bottom: 1.25px solid #000;
+  }
+
+  .tpl-classic .page-footer {
+    justify-content: center;
+    color: #000;
+  }
+
+  .tpl-classic .page-footer .pf-left,
+  .tpl-classic .page-footer .pf-right {
+    display: none;
+  }
+
+  /* ==================== DESIGN 2: EXECUTIVE NAVY (CORPORATE LEDGER) ==================== */
+  .tpl-executive {
+    font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+    color: #0f172a;
+  }
+
+  .tpl-executive .doc-header-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    border-bottom: 2.5px solid #1b365d;
+    padding-bottom: 7px;
+    margin-bottom: 9px;
+  }
+
+  .tpl-executive .brand-accent {
+    border-left: 5px solid #1b365d;
+    padding-left: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .tpl-executive .doc-store {
+    font-size: 18pt;
+    font-weight: 800;
+    color: #1b365d;
+    letter-spacing: 0.6px;
+    line-height: 1.05;
+  }
+
+  .tpl-executive .doc-sub {
+    font-size: 9pt;
+    font-weight: 700;
+    color: #475569;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .tpl-executive .meta-box {
+    display: grid;
+    grid-template-columns: auto minmax(115px, 155px);
+    gap: 3px 8px;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-size: 8.5pt;
+  }
+
+  .tpl-executive .meta-k {
+    font-weight: 700;
+    color: #1b365d;
+    text-transform: uppercase;
+    font-size: 7.5pt;
+    letter-spacing: 0.4px;
+  }
+
+  .tpl-executive .meta-v {
+    border-bottom: 1px solid #94a3b8;
+    font-weight: 700;
+    color: #0f172a;
+    min-height: 13px;
+    padding: 0 2px;
+  }
+
+  .tpl-executive .cont-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #1b365d;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    font-size: 8.5pt;
+    color: #1b365d;
+    font-weight: 700;
+  }
+
+  .tpl-executive .section-banner {
+    background: #1b365d;
+    color: #ffffff;
+    font-size: 8.8pt;
+    font-weight: 700;
+    padding: 3px 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 3px 3px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tpl-executive .section-banner .sec-badge {
+    font-size: 7.5pt;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.18);
+    padding: 0.5px 6px;
+    border-radius: 8px;
+    letter-spacing: 0.2px;
+  }
+
+  .tpl-executive table.stock-table {
+    border: 1px solid #1b365d;
+    border-top: none;
+  }
+
+  .tpl-executive table.stock-table th,
+  .tpl-executive table.stock-table td {
+    border: 0.6px solid #cbd5e1;
+  }
+
+  .tpl-executive table.stock-table thead th {
+    background: #e6eef7;
+    color: #1b365d;
+    border-bottom: 1px solid #94a3b8;
+    font-size: calc(var(--font-size) - 0.3px);
+    letter-spacing: 0.3px;
+  }
+
+  .tpl-executive table.stock-table tbody tr:nth-child(even):not(.total-row) {
+    background: #f8fafc;
+  }
+
+  .tpl-executive table.stock-table tbody tr.total-row td {
+    background: #e9eff6;
+    color: #1b365d;
+    border-top: 1.25px solid #1b365d;
+    border-bottom: 1px solid #1b365d;
+  }
+
+  .tpl-executive .page-footer {
+    border-top: 1px solid #cbd5e1;
+  }
+
+  /* ==================== DESIGN 3: MINIMALIST MODERN (SWISS CLEAN) ==================== */
+  .tpl-minimal {
+    font-family: "Inter", "Segoe UI", system-ui, Arial, sans-serif;
+    color: #111827;
+  }
+
+  .tpl-minimal .doc-header-wrap {
+    border-top: 3px solid #111827;
+    padding-top: 7px;
+    margin-bottom: 9px;
+  }
+
+  .tpl-minimal .doc-top-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .tpl-minimal .doc-store {
+    font-size: 17pt;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: #111827;
+  }
+
+  .tpl-minimal .doc-sub {
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #374151;
+    border: 1px solid #111827;
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  .tpl-minimal .meta-strip {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid #d1d5db;
+    font-size: 8.8pt;
+    color: #374151;
+  }
+
+  .tpl-minimal .meta-val {
+    display: inline-block;
+    min-width: 130px;
+    border-bottom: 1px solid #6b7280;
+    font-weight: 700;
+    color: #111827;
+    margin-left: 5px;
+    padding: 0 3px;
+  }
+
+  .tpl-minimal .cont-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #9ca3af;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    font-size: 8.3pt;
+    color: #374151;
+    font-weight: 600;
+  }
+
+  .tpl-minimal .section-banner {
+    background: #f3f4f6;
+    color: #111827;
+    border-left: 4px solid #111827;
+    border-top: 0.75px solid #d1d5db;
+    border-right: 0.75px solid #d1d5db;
+    font-size: 8.8pt;
+    font-weight: 800;
+    padding: 3px 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tpl-minimal .section-banner .sec-badge {
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: #4b5563;
+  }
+
+  .tpl-minimal table.stock-table {
+    border: 0.75px solid #9ca3af;
+  }
+
+  .tpl-minimal table.stock-table th,
+  .tpl-minimal table.stock-table td {
+    border: 0.5px solid #d1d5db;
+  }
+
+  .tpl-minimal table.stock-table thead th {
+    background: #ffffff;
+    color: #111827;
+    border-bottom: 1.5px solid #111827;
+    font-size: calc(var(--font-size) - 0.5px);
+    letter-spacing: 0.5px;
+  }
+
+  .tpl-minimal table.stock-table tbody tr.total-row td {
+    background: #f9fafb;
+    border-top: 1.5px solid #111827;
+    border-bottom: 1px solid #111827;
+  }
+
+  .tpl-minimal .page-footer {
+    border-top: 1px solid #e5e7eb;
+  }
+
+  /* ==================== DESIGN 4: EMERALD RETAIL AUDIT (INK-SAVER PRO) ==================== */
+  .tpl-emerald {
+    font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+    color: #111827;
+  }
+
+  .tpl-emerald .doc-header-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 3px solid #0f5132;
+    border-bottom: 1.5px solid #0f5132;
+    padding: 6px 0;
+    margin-bottom: 8px;
+  }
+
+  .tpl-emerald .doc-store {
+    font-size: 17.5pt;
+    font-weight: 800;
+    color: #0f5132;
+    letter-spacing: 0.4px;
+    line-height: 1.05;
+  }
+
+  .tpl-emerald .doc-sub {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #374151;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .tpl-emerald .meta-box {
+    display: grid;
+    grid-template-columns: auto minmax(115px, 150px);
+    gap: 3px 8px;
+    align-items: center;
+    font-size: 8.5pt;
+  }
+
+  .tpl-emerald .meta-k {
+    font-weight: 700;
+    color: #0f5132;
+    text-transform: uppercase;
+    font-size: 7.5pt;
+  }
+
+  .tpl-emerald .meta-v {
+    border-bottom: 1px solid #0f5132;
+    font-weight: 700;
+    min-height: 13px;
+    padding: 0 3px;
+  }
+
+  .tpl-emerald .cont-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1.25px solid #0f5132;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    font-size: 8.3pt;
+    color: #0f5132;
+    font-weight: 700;
+  }
+
+  .tpl-emerald .section-banner {
+    background: #eaf5ef;
+    color: #0f5132;
+    border: 1px solid #0f5132;
+    border-bottom: none;
+    font-size: 8.8pt;
+    font-weight: 800;
+    padding: 2.5px 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tpl-emerald .section-banner .sec-badge {
+    font-size: 7.5pt;
+    font-weight: 700;
+    color: #0f5132;
+  }
+
+  .tpl-emerald table.stock-table {
+    border: 1px solid #0f5132;
+  }
+
+  .tpl-emerald table.stock-table th,
+  .tpl-emerald table.stock-table td {
+    border: 0.6px solid #a7c4b5;
+  }
+
+  .tpl-emerald table.stock-table thead th {
+    background: #f4faf6;
+    color: #0f5132;
+    border-top: 1px solid #0f5132;
+    border-bottom: 1.25px solid #0f5132;
+    font-size: calc(var(--font-size) - 0.3px);
+  }
+
+  .tpl-emerald table.stock-table tbody tr.total-row td {
+    background: #eaf5ef;
+    color: #0f5132;
+    border-top: 1.25px solid #0f5132;
+    border-bottom: 1px solid #0f5132;
+  }
+
+  .tpl-emerald .page-footer {
+    border-top: 1px solid #a7c4b5;
+    color: #0f5132;
+  }
+
+  /* ==================== GUARDED DELETE MODAL ==================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: #ffffff;
+    border-radius: 10px;
+    max-width: 420px;
+    width: 100%;
+    padding: 18px 20px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+    border: 1px solid #e2e8f0;
+  }
+
+  .modal-title {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .modal-title.danger {
+    color: #b91c1c;
+  }
+
+  .modal-desc {
+    font-size: 12.5px;
+    color: #475569;
+    line-height: 1.45;
+    margin: 0 0 12px;
+  }
+
+  .modal-warn-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    margin-bottom: 12px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 760px) {
+    html, body {
+      height: auto;
+      min-height: 100%;
+      overflow: auto;
+    }
+
+    .app-shell {
+      flex-direction: column;
+      width: 100%;
+      height: auto;
+      min-height: 100vh;
+      overflow: visible;
+    }
+
+    .sidebar {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      height: 62vh;
+      min-height: 390px;
+      flex-shrink: 0;
+    }
+
+    .preview-pane {
+      width: 100%;
+      height: 72vh;
+      min-height: 480px;
+      flex: none;
+    }
+
+    .preview-scroll {
+      padding: 12px 8px 24px;
+    }
+  }
+
+  /* ==================== PRINT / PDF RULES ==================== */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 210mm !important;
+      height: auto !important;
+      overflow: visible !important;
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .sidebar,
+    .preview-topbar,
+    .modal-backdrop {
+      display: none !important;
+    }
+
+    .app-shell,
+    .preview-pane,
+    .preview-scroll {
+      display: block !important;
+      width: 210mm !important;
+      height: auto !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #ffffff !important;
+    }
+
+    .pages-stage {
+      display: block !important;
+      gap: 0 !important;
+      zoom: 1 !important;
+      transform: none !important;
+    }
+
+    .a4-page {
+      margin: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .a4-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ==================== LEFT QUICK ACTION SIDEBAR ==================== -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-row">
+        <div>
+          <div class="brand-title">Pranish Stock Studio</div>
+          <div class="brand-sub">A4 Verification Sheet &amp; Template Manager</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <a class="icon-btn-dark" href="index.html" title="Return to Inventory Dashboard">⌂ Home</a>
+          <a class="icon-btn-dark" href="productscan.html" title="Open Stock Inspector">Scan</a>
+          <button class="btn-print-main" onclick="window.print()">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="dept-bar">
+        <select id="sel-dept" onchange="selectDepartment(this.value)" title="Select Department Template"></select>
+        <button class="icon-btn-dark" onclick="openNewDeptModal()" title="Create New Department Template">+ Dept</button>
+        <button class="icon-btn-dark" onclick="openRenameDeptModal()" title="Rename Department">Edit</button>
+      </div>
+      <div class="stock-sync-bar">
+        <span id="stock-sync-status" role="status" aria-live="polite">Checking physical stock…</span>
+        <button id="stock-sync-button" type="button">Sync Stock</button>
+      </div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="mtab-sheet" onclick="setMode('sheet')">Sheet &amp; Groups</button>
+      <button class="mode-tab" id="mtab-items" onclick="setMode('items')">Edit Items</button>
+      <button class="mode-tab" id="mtab-stock" onclick="setMode('stock')">Edit Stock</button>
+    </div>
+
+    <div class="sidebar-body" id="sidebar-body">
+      <!-- Dynamic tab content rendered here -->
+    </div>
+
+    <div class="sidebar-footer">
+      <div style="display:flex; gap:5px;">
+        <button class="ui-btn sm" onclick="exportJSON()">Export JSON</button>
+        <button class="ui-btn sm" onclick="document.getElementById('file-import').click()">Import JSON</button>
+        <input type="file" id="file-import" accept=".json" style="display:none" onchange="importJSON(event)">
+      </div>
+      <button class="ui-btn sm danger-outline" onclick="openResetModal()">Reset Defaults</button>
+    </div>
+  </aside>
+
+  <!-- ==================== RIGHT LIVE A4 PREVIEW ==================== -->
+  <main class="preview-pane">
+    <div class="preview-topbar">
+      <div class="preview-stats" id="preview-stats">Loading preview...</div>
+      <div class="preview-controls">
+        <label style="font-size:11.5px; color:#475569; display:flex; align-items:center; gap:5px;">
+          Zoom:
+          <select id="sel-zoom" class="ui-select" style="width:auto; padding:3px 6px; font-size:11.5px;" onchange="applyZoom()">
+            <option value="fit" selected>Auto Fit</option>
+            <option value="0.72">72%</option>
+            <option value="0.85">85%</option>
+            <option value="1">100%</option>
+          </select>
+        </label>
+        <span style="font-size:11px; color:#64748b;" title="Recommended Chrome/Edge PDF settings">
+          PDF: <strong>A4</strong> &bull; Margins: <strong>None</strong> &bull; Bg Graphics: <strong>ON</strong>
+        </span>
+      </div>
+    </div>
+
+    <div class="preview-scroll" id="preview-scroll">
+      <div class="pages-stage" id="pages-stage"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== GUARDED MODAL ==================== -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script src="physicalStockSync.js"></script>
+<script>
+const DEFAULT_STATE = {
+  "version": 4,
+  "storeName": "PRANISH STORE",
+  "docTitle": "PHYSICAL STOCK VERIFICATION",
+  "activeDeptId": "dept_bb_apple",
+  "designTemplate": "executive",
+  "density": "compact",
+  "showSignatures": true,
+  "includeDiscontinuedOnPrint": false,
+  "groups": [
+    {
+      "id": "grp_samsung",
+      "title": "SAMSUNG STOCK",
+      "items": [
+        {
+          "id": "itm_0001",
+          "model": "Galaxy A08 (4+64GB)",
+          "mrp": "34,499 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0002",
+          "model": "Galaxy A08 (4+128GB)",
+          "mrp": "40,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0003",
+          "model": "Galaxy A08 (6+128GB)",
+          "mrp": "47,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0004",
+          "model": "Galaxy M17 (6+128GB)",
+          "mrp": "43,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0005",
+          "model": "Galaxy A17 (6+128GB)",
+          "mrp": "44,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0006",
+          "model": "Galaxy A17 (8+128GB)",
+          "mrp": "48,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0007",
+          "model": "Galaxy A17 (8+256GB)",
+          "mrp": "56,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0008",
+          "model": "Galaxy A27 (6+128GB)",
+          "mrp": "51,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0009",
+          "model": "Galaxy A27 (8+256GB)",
+          "mrp": "65,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0010",
+          "model": "Galaxy A37 (8+128GB)",
+          "mrp": "74,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0011",
+          "model": "Galaxy A37 (8+256GB)",
+          "mrp": "86,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0012",
+          "model": "Galaxy A37 (12+256GB)",
+          "mrp": "96,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0013",
+          "model": "Galaxy A57 (8+256GB)",
+          "mrp": "96,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0014",
+          "model": "Galaxy A57 (12+256GB)",
+          "mrp": "1,07,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0015",
+          "model": "Galaxy S25 Ultra (12+256GB)",
+          "mrp": "1,84,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0016",
+          "model": "Galaxy S26 (12GB + 256GB)",
+          "mrp": "1,39,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0017",
+          "model": "Galaxy S26 FE (8+256GB)",
+          "mrp": "1,24,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0018",
+          "model": "Galaxy S26+ (12GB + 256GB)",
+          "mrp": "1,59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0019",
+          "model": "Galaxy S26 Ultra (12+256GB)",
+          "mrp": "2,24,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0020",
+          "model": "Galaxy S26 Ultra (12+512GB)",
+          "mrp": "2,59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0021",
+          "model": "Galaxy Z Fold 8 (12+256GB)",
+          "mrp": "2,74,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0022",
+          "model": "Galaxy Z Fold 8 Ultra (12+256GB)",
+          "mrp": "2,99,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0023",
+          "model": "Galaxy Z Fold 8 Ultra (12+512GB)",
+          "mrp": "3,39,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_laptop",
+      "title": "LAPTOP STOCK",
+      "items": [
+        {
+          "id": "itm_0024",
+          "model": "Dell 15 Dc 15250 15\" 8/512gb",
+          "mrp": "1,10,900 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0025",
+          "model": "Dell 14 Pro 14\" 8/512gb",
+          "mrp": "1,26,000 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0026",
+          "model": "Dell 14 Pro 14\" 16/512gb",
+          "mrp": "1,43,000 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0027",
+          "model": "Asus Vivobook Go 14 8/512gb",
+          "mrp": "1,33,599 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0028",
+          "model": "Asus Zenbook 14 3k Oled Touch 15/512gb",
+          "mrp": "2,71,599 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0029",
+          "model": "Asus Tuf Gaming A15 3050rtx 8/512gb",
+          "mrp": "2,14,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_tab",
+      "title": "TAB STOCK",
+      "items": [
+        {
+          "id": "itm_0030",
+          "model": "Alcatel Tkee Mini 1.5/16gb",
+          "mrp": "13,490 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0031",
+          "model": "Honor Pad X7 8.7 4/128gb",
+          "mrp": "21,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0032",
+          "model": "Honor Pad X8b Lte 4/128gb",
+          "mrp": "32,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0033",
+          "model": "Honor Pad X8b Wi-fi 4/128gb",
+          "mrp": "29,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0034",
+          "model": "Lenovo Tab M10 Fhd Plus Lte 4/128gb",
+          "mrp": "47,490 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0035",
+          "model": "Lenovo Tab M8 3/32gb",
+          "mrp": "23,490 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0036",
+          "model": "Oneplus Pad Go 8/128gb",
+          "mrp": "39,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0037",
+          "model": "Redmi Pad 2 6/128gb",
+          "mrp": "29,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0038",
+          "model": "Redmi Pad 2 8/256gb",
+          "mrp": "34,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0039",
+          "model": "Redmi Pad 2 9.7 4/128gb",
+          "mrp": "25,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0040",
+          "model": "Tcl Tab 10s 4g 3/32gb",
+          "mrp": "34,990 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0041",
+          "model": "Xiaomi Pad 8 8/128gb",
+          "mrp": "59,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_redmi",
+      "title": "REDMI & XIAOMI STOCK",
+      "items": [
+        {
+          "id": "itm_0042",
+          "model": "Redmi Note 15 4G (6+128GB)",
+          "mrp": "33,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0043",
+          "model": "Redmi Note 15 4G (8+256GB)",
+          "mrp": "39,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0044",
+          "model": "Redmi Note 15 5G (8+256GB)",
+          "mrp": "43,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0045",
+          "model": "Redmi Note 15 5G (12+512GB)",
+          "mrp": "49,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0046",
+          "model": "Redmi Note 15 Pro Plus 5G (12+512GB)",
+          "mrp": "69,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0047",
+          "model": "Redmi 17 (4+128GB)",
+          "mrp": "27,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0048",
+          "model": "Redmi 17 (6+128GB)",
+          "mrp": "33,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0049",
+          "model": "Redmi 17 5G (4+128GB)",
+          "mrp": "33,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0050",
+          "model": "Redmi 17 5G (4+256GB)",
+          "mrp": "37,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0051",
+          "model": "Redmi 17 5G (6+256GB)",
+          "mrp": "41,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0052",
+          "model": "Redmi Note 17 4G (6+128GB)",
+          "mrp": "42,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0053",
+          "model": "Redmi Note 17 4G (8+256GB)",
+          "mrp": "47,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0054",
+          "model": "Redmi Note 17 5G (6+128GB)",
+          "mrp": "47,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0055",
+          "model": "Redmi Note 17 5G (8+256GB)",
+          "mrp": "52,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0056",
+          "model": "Redmi Note 17 Pro 5G (8+256GB)",
+          "mrp": "57,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0057",
+          "model": "Redmi Note 17 Pro 5G (12+256GB)",
+          "mrp": "64,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0058",
+          "model": "Redmi Note 17 Pro Max 5G (8+256GB)",
+          "mrp": "69,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0059",
+          "model": "Redmi Note 17 Pro Max 5G (12+256GB)",
+          "mrp": "79,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0060",
+          "model": "Xiaomi 17T (12+256GB)",
+          "mrp": "92,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0061",
+          "model": "Xiaomi 17T (12+512GB)",
+          "mrp": "99,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_honor",
+      "title": "HONOR STOCK",
+      "items": [
+        {
+          "id": "itm_0062",
+          "model": "Honor Choice T10 (3+32gb)",
+          "mrp": "16,499 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0063",
+          "model": "Honor Choice T10 (4+64gb)",
+          "mrp": "19,499 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0064",
+          "model": "Honor Play10 (3+64gb)",
+          "mrp": "20,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0065",
+          "model": "Honor Play10 (4+128gb)",
+          "mrp": "22,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0066",
+          "model": "Honor X5c (4+64gb)",
+          "mrp": "20,499 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0067",
+          "model": "Honor X5c Plus (4+128gb)",
+          "mrp": "22,499 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0068",
+          "model": "Honor X6c (6+128GB)",
+          "mrp": "26,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0069",
+          "model": "Honor X6c (6+256GB)",
+          "mrp": "28,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0070",
+          "model": "Honor X5d (4+64GB)",
+          "mrp": "25,499 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0071",
+          "model": "Honor X5d Plus (4+128GB)",
+          "mrp": "28,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0072",
+          "model": "Honor X6d (4+128GB)",
+          "mrp": "29,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0073",
+          "model": "Honor X6e (4+128GB)",
+          "mrp": "32,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0074",
+          "model": "Honor X6e (4+256GB)",
+          "mrp": "34,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0075",
+          "model": "Honor X7d (8+256GB)",
+          "mrp": "33,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0076",
+          "model": "Honor X7e (6+256GB)",
+          "mrp": "39,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0077",
+          "model": "Honor X8d (8+128GB)",
+          "mrp": "39,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0078",
+          "model": "Honor X8d (8+256GB)",
+          "mrp": "43,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0079",
+          "model": "Honor X9c (12+256GB)",
+          "mrp": "59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0080",
+          "model": "Honor X9d (8+256GB)",
+          "mrp": "54,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0081",
+          "model": "Honor X9d (12+256GB)",
+          "mrp": "59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0082",
+          "model": "Honor 600 Lite (8+256GB)",
+          "mrp": "59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0083",
+          "model": "Honor 600 (8+256GB)",
+          "mrp": "84,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0084",
+          "model": "Honor 600 (12+256GB)",
+          "mrp": "89,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0085",
+          "model": "Honor 600 Pro (12+256GB)",
+          "mrp": "1,29,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0086",
+          "model": "Honor 600 Pro (12+512GB)",
+          "mrp": "1,49,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0087",
+          "model": "Honor Magic 8 Pro (12+512GB)",
+          "mrp": "1,79,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0088",
+          "model": "Honor Magic V2 (16+512GB)",
+          "mrp": "2,39,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0089",
+          "model": "Honor Magic V5 (16+512GB)",
+          "mrp": "2,66,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_infinix",
+      "title": "INFINIX STOCK",
+      "items": [
+        {
+          "id": "itm_0090",
+          "model": "Infinix Smart 20 (4+64GB)",
+          "mrp": "21,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0091",
+          "model": "Infinix Smart 20 (4+128GB)",
+          "mrp": "23,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0092",
+          "model": "Infinix Hot 70 (6+128GB)",
+          "mrp": "33,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0093",
+          "model": "Infinix Hot 70 (8+128GB)",
+          "mrp": "36,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0094",
+          "model": "Infinix Hot 70 Pro (8+128GB)",
+          "mrp": "52,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0095",
+          "model": "Infinix Hot 70 Pro (8+256GB)",
+          "mrp": "56,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0096",
+          "model": "Infinix GT 30 Pro (8+256GB)",
+          "mrp": "65,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0097",
+          "model": "Infinix GT 50 Pro (12+256GB)",
+          "mrp": "84,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0098",
+          "model": "Infinix Note Edge (6+128GB)",
+          "mrp": "41,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0099",
+          "model": "Infinix Note Edge (8+128GB)",
+          "mrp": "43,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0100",
+          "model": "Infinix Note Edge (8+256GB)",
+          "mrp": "47,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0101",
+          "model": "Infinix Note 60 (8+128GB)",
+          "mrp": "54,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0102",
+          "model": "Infinix Note 60 (8+256GB)",
+          "mrp": "59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0103",
+          "model": "Infinix Note 60 Pro (8+256GB)",
+          "mrp": "62,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0104",
+          "model": "Infinix Note 60 Pro (12+256GB)",
+          "mrp": "69,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_nothing",
+      "title": "NOTHING STOCK",
+      "items": [
+        {
+          "id": "itm_0105",
+          "model": "Nothing Phone (4a) (8+128GB)",
+          "mrp": "69,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0106",
+          "model": "Nothing Phone (4a) (8+256GB)",
+          "mrp": "79,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0107",
+          "model": "Nothing Phone (4a) (12+256GB)",
+          "mrp": "83,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0108",
+          "model": "Nothing Phone (4a) Pro (12+256GB)",
+          "mrp": "1,09,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0109",
+          "model": "Nothing Phone (4b) (8+128GB)",
+          "mrp": "64,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0110",
+          "model": "",
+          "mrp": "1,09,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_oneplus",
+      "title": "ONEPLUS STOCK",
+      "items": [
+        {
+          "id": "itm_0111",
+          "model": "OnePlus Nord CE 5 (8+256GB)",
+          "mrp": "59,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0112",
+          "model": "OnePlus Nord CE 6 (8+256GB)",
+          "mrp": "74,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0113",
+          "model": "OnePlus Nord 6 (8+256GB)",
+          "mrp": "89,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0114",
+          "model": "OnePlus Nord 6 (12+256GB)",
+          "mrp": "1,00,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_moto",
+      "title": "MOTO STOCK",
+      "items": [
+        {
+          "id": "itm_0115",
+          "model": "Moto G06 Power (4+64GB)",
+          "mrp": "31,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0116",
+          "model": "Moto G96 (8+256GB)",
+          "mrp": "44,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_tecno",
+      "title": "TECNO & OTHER STOCK",
+      "items": [
+        {
+          "id": "itm_0117",
+          "model": "Tecno Spark Go 3 (4/64GB)",
+          "mrp": "21,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0118",
+          "model": "Tecno Spark Go 3 (4/128GB)",
+          "mrp": "25,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0119",
+          "model": "Tecno Pova Curve 2 5G (8/256GB)",
+          "mrp": "52,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0120",
+          "model": "Oukitel C17 (4+64gb)",
+          "mrp": "18,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0121",
+          "model": "Oukitel C5 (4+128gb)",
+          "mrp": "20,999 /-",
+          "status": "active"
+        },
+        {
+          "id": "itm_0122",
+          "model": "Riversong Astro 6 (4+64gb)",
+          "mrp": "19,999 /-",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_dji",
+      "title": "DJI STOCK",
+      "items": [
+        {
+          "id": "itm_0123",
+          "model": "DJI Osmo Action 4 Adventure",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0124",
+          "model": "DJI Osmo Action 5 Pro",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0125",
+          "model": "DJI Osmo Action 5 Pro (SC)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0126",
+          "model": "DJI Osmo Action 6 (Standard Combo)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0127",
+          "model": "DJI Osmo Pocket 4 (Creator Combo)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0128",
+          "model": "DJI Osmo Pocket 4P",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0129",
+          "model": "DJI Osmo Pocket 4P (Standard)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0130",
+          "model": "DJI Osmo Mobile and Gimbal",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0131",
+          "model": "DJI Osmo Mobile 8P Creator",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0132",
+          "model": "DJI Osmo Nano 128GB",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0133",
+          "model": "DJI Mini 5 Pro FMC (RC2)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0134",
+          "model": "DJI Neo 2 Fly More Combo",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0135",
+          "model": "DJI Lito X1 Fly More Combo",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0136",
+          "model": "DJI Mic Mini 2 (1TX + 1MRX)",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_apple",
+      "title": "APPLE STOCK",
+      "items": [
+        {
+          "id": "itm_0137",
+          "model": "Apple Org. 20W 2 Pin Adapter",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0138",
+          "model": "Apple Org. 20W 3 Pin Adapter",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0139",
+          "model": "Apple Org. 40W Adapter",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0140",
+          "model": "Apple Org. C to Lightning Cable",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0141",
+          "model": "Apple Org. C to C Cable",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0142",
+          "model": "Apple Org. Earphone USB-C",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0143",
+          "model": "Apple Magic Mouse",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_insta360",
+      "title": "INSTA360 STOCK",
+      "items": [
+        {
+          "id": "itm_0144",
+          "model": "Insta360 Go Ultra (Creator Bundle)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0145",
+          "model": "Insta360 Luna Ultra Creator Bundle",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0146",
+          "model": "Insta360 in 1 Selfie Stick",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0147",
+          "model": "Insta360 Selfie Screen with Light",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_jbl",
+      "title": "JBL STOCK",
+      "items": [
+        {
+          "id": "itm_0148",
+          "model": "JBL Clip 5 Speaker",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0149",
+          "model": "JBL Grip Speaker",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0150",
+          "model": "JBL Go Essential 2 Speaker",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0151",
+          "model": "JBL Go 5 Portable Speaker",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_covers",
+      "title": "COVERS STOCK",
+      "items": [
+        {
+          "id": "itm_0152",
+          "model": "BigC Tactile Texture Cover",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0153",
+          "model": "Coteetci MacBook Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0154",
+          "model": "Cotect MacBook Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0155",
+          "model": "Incase ICON Sleeve",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0156",
+          "model": "JCPAL Dualpro MagSafe Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0157",
+          "model": "MacBook Hard Shell Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0158",
+          "model": "Normal Leather Case (iPad)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0159",
+          "model": "Org. Pitaka Edge Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0160",
+          "model": "Puloka Case Rotoluxe",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0161",
+          "model": "Silicone Premium MagSafe Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0162",
+          "model": "Torras Org. Guardian Mag Case",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0163",
+          "model": "Youngkit Case Premium",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_protectors",
+      "title": "SCREEN PROTECTORS STOCK",
+      "items": [
+        {
+          "id": "itm_0164",
+          "model": "Coteetci MacBook Glass",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0165",
+          "model": "Detity Glass & Privacy",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0166",
+          "model": "JCPAL iClara Screen Protector",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0167",
+          "model": "JCPAL iClara Screen Protector (Type 2)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0168",
+          "model": "JCPAL Preserver Privacy Glass",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0169",
+          "model": "JCPAL Preserver Screen Pro",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "id": "grp_accessories",
+      "title": "ACCESSORIES STOCK",
+      "items": [
+        {
+          "id": "itm_0170",
+          "model": "Ankara Series 1",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0171",
+          "model": "Ankara Series 2",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0172",
+          "model": "Anker Charger 30W 1C Black Iteration",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0173",
+          "model": "Anker Zolo Charger (30W, PD 3.0) White",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0174",
+          "model": "BOYA Wireless Mic (BY-V30)",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0175",
+          "model": "Dyson HD08 Hair Dryer",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0176",
+          "model": "Hama Powerbank 5K mAh Kabel",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0177",
+          "model": "Heylo Powerbank HP-106 10K",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0178",
+          "model": "Kuzoom Camera Lens",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0179",
+          "model": "Magnetic Wallet Stand",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0180",
+          "model": "Marshall Emberton III Speaker",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0181",
+          "model": "Marshall Middleton II Speaker",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0182",
+          "model": "Momax 1-Power Pass",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0183",
+          "model": "Momax 1-Power S.Pass Wireless",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0184",
+          "model": "Proove Camera Lens",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0185",
+          "model": "Rock Powerbank P28 Pro",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0186",
+          "model": "Soundcore P20i Black",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0187",
+          "model": "Soundcore P30i Blue",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0188",
+          "model": "Ugreen 45W Adapter",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0189",
+          "model": "Ugreen C-C (US286) Data Cable",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0190",
+          "model": "Urpin Powerbank PW02 Qi",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0191",
+          "model": "Verbatim 65W Adapter",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0192",
+          "model": "Verbatim Hub 7 Port",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0193",
+          "model": "Wiwu 20W (Wi-G001) Charger Set",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0194",
+          "model": "Wiwu Flame Guard C to C Cable",
+          "mrp": "",
+          "status": "active"
+        },
+        {
+          "id": "itm_0195",
+          "model": "Wiwu Stellar C to L Cable",
+          "mrp": "",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "departments": [
+    {
+      "id": "dept_bb_apple",
+      "name": "Bishal Bazar Apple",
+      "branch": "Bishal Bazar Apple",
+      "date": "",
+      "groupIds": [
+        "grp_dji",
+        "grp_apple",
+        "grp_insta360",
+        "grp_jbl",
+        "grp_covers",
+        "grp_protectors",
+        "grp_accessories"
+      ]
+    },
+    {
+      "id": "dept_bb_main",
+      "name": "Bishal Bazar Main",
+      "branch": "Bishal Bazar Main",
+      "date": "",
+      "groupIds": [
+        "grp_samsung",
+        "grp_laptop",
+        "grp_tab",
+        "grp_redmi",
+        "grp_honor",
+        "grp_infinix",
+        "grp_nothing",
+        "grp_oneplus",
+        "grp_moto",
+        "grp_tecno",
+        "grp_accessories"
+      ]
+    },
+    {
+      "id": "dept_jw_apple",
+      "name": "Jawalakhel Apple",
+      "branch": "Jawalakhel Apple",
+      "date": "",
+      "groupIds": [
+        "grp_dji",
+        "grp_apple",
+        "grp_insta360",
+        "grp_jbl",
+        "grp_covers",
+        "grp_protectors",
+        "grp_accessories"
+      ]
+    },
+    {
+      "id": "dept_jw_main",
+      "name": "Jawalakhel Main",
+      "branch": "Jawalakhel Main",
+      "date": "",
+      "groupIds": [
+        "grp_samsung",
+        "grp_laptop",
+        "grp_tab",
+        "grp_redmi",
+        "grp_honor",
+        "grp_infinix",
+        "grp_nothing",
+        "grp_oneplus",
+        "grp_moto",
+        "grp_tecno",
+        "grp_accessories"
+      ]
+    },
+    {
+      "id": "dept_city_center",
+      "name": "City Center",
+      "branch": "City Center",
+      "date": "",
+      "groupIds": [
+        "grp_samsung",
+        "grp_laptop",
+        "grp_tab",
+        "grp_redmi",
+        "grp_honor",
+        "grp_infinix",
+        "grp_nothing",
+        "grp_oneplus",
+        "grp_moto",
+        "grp_tecno",
+        "grp_apple",
+        "grp_jbl",
+        "grp_covers",
+        "grp_protectors",
+        "grp_accessories"
+      ]
+    }
+  ],
+  "deptStock": {}
+};
+const STORAGE_KEY = "pranish_stock_studio_v4";
+
+const DENSITY_CONFIG = {
+  compact:  { rowH: 16.5, fontSize: 10.8, bannerH: 22, headerH: 18, totalH: 18, sectionGap: 9 },
+  standard: { rowH: 20.0, fontSize: 11.4, bannerH: 24, headerH: 21.5, totalH: 21.5, sectionGap: 11 },
+  roomy:    { rowH: 23.0, fontSize: 12.0, bannerH: 26, headerH: 24.5, totalH: 24.5, sectionGap: 12 }
+};
+
+const DESIGN_TEMPLATES = [
+  {
+    id: "classic",
+    name: "Classic Excel",
+    desc: "Original LMC B&W format",
+    swatch: "linear-gradient(90deg, #000 0%, #000 65%, #94a3b8 65%, #94a3b8 100%)",
+    firstHeaderH: 86,
+    contHeaderH: 30
+  },
+  {
+    id: "executive",
+    name: "Executive Navy",
+    desc: "Corporate ledger & zebra rows",
+    swatch: "linear-gradient(90deg, #1b365d 0%, #1b365d 60%, #e6eef7 60%, #e6eef7 100%)",
+    firstHeaderH: 74,
+    contHeaderH: 28
+  },
+  {
+    id: "minimal",
+    name: "Minimalist Modern",
+    desc: "Swiss clean, sharp ink contrast",
+    swatch: "linear-gradient(90deg, #111827 0%, #111827 35%, #f3f4f6 35%, #f3f4f6 100%)",
+    firstHeaderH: 76,
+    contHeaderH: 28
+  },
+  {
+    id: "emerald",
+    name: "Emerald Audit",
+    desc: "Low-toner daily retail ledger",
+    swatch: "linear-gradient(90deg, #0f5132 0%, #0f5132 45%, #eaf5ef 45%, #eaf5ef 100%)",
+    firstHeaderH: 72,
+    contHeaderH: 28
+  }
+];
+
+let state = loadState();
+let currentMode = "sheet"; // "sheet" | "items" | "stock"
+let editorGroupId = state.groups[0] ? state.groups[0].id : "";
+let editorSearch = "";
+let editorShowDiscontinued = true;
+let stockFilterGroupId = "ALL";
+let stockSearch = "";
+let autofitBannerText = "";
+let undoGroupOrder = null;
+let dragSrcGroupId = null;
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function uid(prefix) {
+  return prefix + "_" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) && Array.isArray(parsed.groups) && Array.isArray(parsed.departments)) {
+        return parsed;
+      }
+      console.error('Saved verification studio state is invalid; loading the built-in defaults.');
+    }
+  } catch (error) {
+    console.error('Unable to load saved verification studio state; loading the built-in defaults:', error);
+  }
+  return deepClone(DEFAULT_STATE);
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.error('Unable to save verification studio state:', error);
+  }
+}
+
+function getActiveDept() {
+  let d = state.departments.find(x => x.id === state.activeDeptId);
+  if (!d && state.departments.length) {
+    d = state.departments[0];
+    state.activeDeptId = d.id;
+  }
+  return d;
+}
+
+function getGroupById(gid) {
+  return state.groups.find(g => g.id === gid);
+}
+
+function getVisibleItemsForGroup(group) {
+  if (!group) return [];
+  if (state.includeDiscontinuedOnPrint) return group.items;
+  return group.items.filter(it => it.status !== "discontinued");
+}
+
+function getStockRecord(deptId, itemId) {
+  if (!state.deptStock[deptId] || !state.deptStock[deptId][itemId]) {
+    return { op: "", inQty: "", outQty: "" };
+  }
+  return state.deptStock[deptId][itemId];
+}
+
+function hasVal(v) {
+  return v !== "" && v !== null && v !== undefined && !isNaN(Number(v));
+}
+
+function computeClosing(rec) {
+  if (!hasVal(rec.op) && !hasVal(rec.inQty) && !hasVal(rec.outQty)) {
+    return "";
+  }
+  const op = hasVal(rec.op) ? Number(rec.op) : 0;
+  const inQ = hasVal(rec.inQty) ? Number(rec.inQty) : 0;
+  const outQ = hasVal(rec.outQty) ? Number(rec.outQty) : 0;
+  return op + inQ - outQ;
+}
+
+function setStockField(deptId, itemId, field, rawVal) {
+  const cleaned = rawVal.trim();
+  if (!state.deptStock[deptId]) state.deptStock[deptId] = {};
+  if (!state.deptStock[deptId][itemId]) {
+    state.deptStock[deptId][itemId] = { op: "", inQty: "", outQty: "" };
+  }
+  state.deptStock[deptId][itemId][field] = cleaned;
+  const rec = state.deptStock[deptId][itemId];
+  if (rec.op === "" && rec.inQty === "" && rec.outQty === "") {
+    delete state.deptStock[deptId][itemId];
+  }
+  saveState();
+
+  // Update the live CL badge in the left stock table without losing focus
+  const clEl = document.getElementById("cl_" + itemId);
+  if (clEl) {
+    const cl = computeClosing(rec);
+    clEl.textContent = cl === "" ? "—" : String(cl);
+    clEl.className = "cl-badge" + (cl === "" ? "" : (cl < 0 ? " neg" : " pos"));
+  }
+  renderPreview();
+}
+
+/* ==================== DEPARTMENT MANAGEMENT ==================== */
+function renderDeptDropdown() {
+  const sel = document.getElementById("sel-dept");
+  sel.innerHTML = state.departments.map(d =>
+    `<option value="${escapeHtml(d.id)}" ${d.id === state.activeDeptId ? "selected" : ""}>${escapeHtml(d.name)}</option>`
+  ).join("");
+}
+
+function selectDepartment(deptId) {
+  state.activeDeptId = deptId;
+  autofitBannerText = "";
+  undoGroupOrder = null;
+  saveState();
+  renderDeptDropdown();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  ["sheet", "items", "stock"].forEach(m => {
+    document.getElementById("mtab-" + m).classList.toggle("active", m === mode);
+  });
+  if (mode === "items") {
+    const dept = getActiveDept();
+    if (!getGroupById(editorGroupId)) {
+      editorGroupId = (dept && dept.groupIds[0]) || (state.groups[0] && state.groups[0].id) || "";
+    }
+  }
+  renderSidebarBody();
+}
+
+/* ==================== PAGINATION & AUTO-FIT ENGINE ==================== */
+function getTemplateMeta() {
+  return DESIGN_TEMPLATES.find(t => t.id === state.designTemplate) || DESIGN_TEMPLATES[0];
+}
+
+function getLayoutMetrics() {
+  const d = DENSITY_CONFIG[state.density] || DENSITY_CONFIG.compact;
+  const t = getTemplateMeta();
+  // 297mm @ 96dpi = 1122.5px; top+bottom padding 20mm = 75.6px; footer ~22px => ~1024px gross.
+  // Keep comfortable safety buffer so nothing clips in Chrome/Edge print engine.
+  const USABLE_H = 1000;
+  const SIG_H = state.showSignatures ? 40 : 0;
+  return {
+    ...d,
+    firstHeaderH: t.firstHeaderH,
+    contHeaderH: t.contHeaderH,
+    usableH: USABLE_H,
+    sigH: SIG_H
+  };
+}
+
+function paginateDepartment(dept, customGroupIds) {
+  const m = getLayoutMetrics();
+  const groupIds = customGroupIds || dept.groupIds;
+  const activeGroups = groupIds
+    .map(gid => getGroupById(gid))
+    .filter(g => g && getVisibleItemsForGroup(g).length > 0);
+
+  if (activeGroups.length === 0) {
+    return [{ isFirst: true, blocks: [], isEmpty: true }];
+  }
+
+  const pages = [];
+  let currentBlocks = [];
+  let usedH = m.firstHeaderH;
+
+  function flushPage() {
+    pages.push({ isFirst: pages.length === 0, blocks: currentBlocks });
+    currentBlocks = [];
+    usedH = m.contHeaderH;
+  }
+
+  activeGroups.forEach((grp, idx) => {
+    const secNum = idx + 1;
+    const items = getVisibleItemsForGroup(grp);
+    const totalItems = items.length;
+    const fullH = m.bannerH + m.headerH + (totalItems * m.rowH) + m.totalH + m.sectionGap;
+    const freshCap = m.usableH - m.contHeaderH;
+
+    if (usedH + fullH <= m.usableH) {
+      currentBlocks.push({
+        secNum,
+        groupId: grp.id,
+        title: grp.title,
+        items,
+        startSn: 1,
+        showTotal: true,
+        allGroupItems: items
+      });
+      usedH += fullH;
+      return;
+    }
+
+    if (currentBlocks.length > 0 && fullH <= freshCap) {
+      flushPage();
+      currentBlocks.push({
+        secNum,
+        groupId: grp.id,
+        title: grp.title,
+        items,
+        startSn: 1,
+        showTotal: true,
+        allGroupItems: items
+      });
+      usedH += fullH;
+      return;
+    }
+
+    // Split oversized section cleanly across pages
+    let offset = 0;
+    while (offset < totalItems) {
+      const rem = totalItems - offset;
+      const avail = m.usableH - usedH - m.bannerH - m.headerH - m.sectionGap;
+      const maxMore = Math.floor(avail / m.rowH);
+      const maxLast = Math.floor((avail - m.totalH) / m.rowH);
+
+      if (maxLast < 3 && currentBlocks.length > 0) {
+        flushPage();
+        continue;
+      }
+
+      let take, isLast = false;
+      if (rem <= maxLast) {
+        take = rem;
+        isLast = true;
+      } else {
+        take = Math.max(1, maxMore);
+      }
+
+      const chunk = items.slice(offset, offset + take);
+      currentBlocks.push({
+        secNum,
+        groupId: grp.id,
+        title: offset === 0 ? grp.title : (grp.title + " (CONT.)"),
+        items: chunk,
+        startSn: offset + 1,
+        showTotal: isLast,
+        allGroupItems: items
+      });
+      usedH += m.bannerH + m.headerH + (chunk.length * m.rowH) + (isLast ? m.totalH : 0) + m.sectionGap;
+      offset += take;
+
+      if (offset < totalItems) {
+        flushPage();
+      }
+    }
+  });
+
+  if (currentBlocks.length > 0) {
+    flushPage();
+  }
+
+  // Ensure signature block fits on the final page; if tight, reserve check
+  if (m.sigH > 0 && pages.length > 0) {
+    // Re-check last page used height
+    const lastPg = pages[pages.length - 1];
+    let lastUsed = lastPg.isFirst ? m.firstHeaderH : m.contHeaderH;
+    lastPg.blocks.forEach(b => {
+      lastUsed += m.bannerH + m.headerH + (b.items.length * m.rowH) + (b.showTotal ? m.totalH : 0) + m.sectionGap;
+    });
+    lastPg.compactSig = (lastUsed + m.sigH > m.usableH + 14);
+  }
+
+  return pages;
+}
+
+function packGroupsOrder(dept, sortLargestFirst) {
+  const m = getLayoutMetrics();
+  const page1Cap = m.usableH - m.firstHeaderH;
+  const pageNCap = m.usableH - m.contHeaderH;
+
+  // Separate active non-empty groups and empty groups
+  const emptyIds = [];
+  const entries = [];
+  dept.groupIds.forEach(gid => {
+    const grp = getGroupById(gid);
+    if (!grp) return;
+    const cnt = getVisibleItemsForGroup(grp).length;
+    if (cnt === 0) {
+      emptyIds.push(gid);
+    } else {
+      const h = m.bannerH + m.headerH + (cnt * m.rowH) + m.totalH + m.sectionGap;
+      entries.push({ gid, h, cnt });
+    }
+  });
+
+  const orderedInput = sortLargestFirst
+    ? [...entries].sort((a, b) => b.h - a.h)
+    : [...entries];
+
+  const bins = []; // each bin: { cap, used, gids: [] }
+
+  orderedInput.forEach(entry => {
+    // Oversized group (> single page capacity) gets its own page(s)
+    if (entry.h > pageNCap) {
+      bins.push({ cap: bins.length === 0 ? page1Cap : pageNCap, used: entry.h, gids: [entry.gid] });
+      return;
+    }
+    // First-Fit: scan from Page 1 onwards for the earliest page where this brand fits whole!
+    let placed = false;
+    for (let i = 0; i < bins.length; i++) {
+      if (bins[i].used + entry.h <= bins[i].cap) {
+        bins[i].gids.push(entry.gid);
+        bins[i].used += entry.h;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      const cap = bins.length === 0 ? page1Cap : pageNCap;
+      bins.push({ cap, used: entry.h, gids: [entry.gid] });
+    }
+  });
+
+  const packed = [];
+  bins.forEach(b => b.gids.forEach(id => packed.push(id)));
+  emptyIds.forEach(id => packed.push(id));
+  return packed;
+}
+
+function runAutoFit() {
+  const dept = getActiveDept();
+  if (!dept || dept.groupIds.length < 2) return;
+
+  const prevOrder = [...dept.groupIds];
+  const beforePages = paginateDepartment(dept, prevOrder).length;
+
+  // Strategy A: preserve top anchor order while pulling smaller fitting brands into Page 1 / earlier gaps
+  const orderA = packGroupsOrder(dept, false);
+  const pagesA = paginateDepartment(dept, orderA).length;
+
+  // Strategy B: First-Fit Decreasing (minimizes total pages even further when possible)
+  const orderB = packGroupsOrder(dept, true);
+  const pagesB = paginateDepartment(dept, orderB).length;
+
+  // Prefer fewer pages; on tie, prefer orderA (preserves user's primary brand order)
+  let bestOrder = (pagesB < pagesA) ? orderB : orderA;
+  let bestPages = Math.min(pagesA, pagesB);
+
+  const changed = bestOrder.some((id, idx) => id !== prevOrder[idx]);
+  if (!changed && pagesB === pagesA) {
+    // If orderA didn't change anything, check if orderB gives tighter Page 1 fill
+    const bChanged = orderB.some((id, idx) => id !== prevOrder[idx]);
+    if (bChanged && pagesB <= beforePages) {
+      // Only switch if Page 1 gets strictly more groups or fewer pages
+      const pg1Prev = paginateDepartment(dept, prevOrder)[0].blocks.length;
+      const pg1B = paginateDepartment(dept, orderB)[0].blocks.length;
+      if (pg1B > pg1Prev) {
+        bestOrder = orderB;
+        bestPages = pagesB;
+      }
+    }
+  }
+
+  const finalChanged = bestOrder.some((id, idx) => id !== prevOrder[idx]);
+  if (!finalChanged) {
+    autofitBannerText = `Already packed cleanly into ${beforePages} A4 page(s).`;
+    undoGroupOrder = null;
+  } else {
+    undoGroupOrder = prevOrder;
+    dept.groupIds = bestOrder;
+    saveState();
+    const saved = beforePages - bestPages;
+    if (saved > 0) {
+      autofitBannerText = `Auto-fit saved ${saved} page(s): ${beforePages} → ${bestPages} A4 pages.`;
+    } else {
+      autofitBannerText = `Reordered groups to fill Page 1 & earlier gaps (${bestPages} pages).`;
+    }
+  }
+
+  renderSidebarBody();
+  renderPreview();
+}
+
+function undoAutoFit() {
+  const dept = getActiveDept();
+  if (!dept || !undoGroupOrder) return;
+  dept.groupIds = [...undoGroupOrder];
+  undoGroupOrder = null;
+  autofitBannerText = "";
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+/* ==================== RENDER SIDEBAR BODY ==================== */
+function renderSidebarBody() {
+  const container = document.getElementById("sidebar-body");
+  if (currentMode === "sheet") {
+    container.innerHTML = renderSheetTabHtml();
+    bindDragEvents();
+  } else if (currentMode === "items") {
+    container.innerHTML = renderItemsTabHtml();
+  } else {
+    container.innerHTML = renderStockTabHtml();
+  }
+}
+
+function renderSheetTabHtml() {
+  const dept = getActiveDept();
+  if (!dept) return `<div class="ui-card">No department found.</div>`;
+
+  const selectedSet = new Set(dept.groupIds);
+
+  const tplCards = DESIGN_TEMPLATES.map(t => `
+    <button type="button" class="tpl-card ${state.designTemplate === t.id ? "active" : ""}" onclick="setDesignTemplate('${t.id}')">
+      <div class="tpl-swatch" style="background:${t.swatch}"></div>
+      <div class="tpl-name">${escapeHtml(t.name)}</div>
+      <div class="tpl-desc">${escapeHtml(t.desc)}</div>
+    </button>
+  `).join("");
+
+  const orderItemsHtml = dept.groupIds.length === 0
+    ? `<div style="font-size:11.5px; color:#64748b; padding:8px; text-align:center; border:1px dashed #cbd5e1; border-radius:5px;">No groups selected. Pick groups below.</div>`
+    : dept.groupIds.map((gid, idx) => {
+        const g = getGroupById(gid);
+        if (!g) return "";
+        const activeCnt = getVisibleItemsForGroup(g).length;
+        return `
+          <div class="order-item" draggable="true" data-gid="${escapeHtml(gid)}">
+            <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
+            <span class="order-num">${idx + 1}</span>
+            <span class="order-name" title="${escapeHtml(g.title)}">${escapeHtml(g.title.replace(/ STOCK$/i, ""))}</span>
+            <span class="order-count">${activeCnt}</span>
+            <div class="order-actions">
+              <button class="order-btn" onclick="moveDeptGroup(${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move Up">▲</button>
+              <button class="order-btn" onclick="moveDeptGroup(${idx}, 1)" ${idx === dept.groupIds.length - 1 ? "disabled" : ""} title="Move Down">▼</button>
+              <button class="order-btn remove" onclick="toggleGroupInDept('${escapeHtml(gid)}')" title="Remove from this department template">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+  const groupChipsHtml = state.groups.map(g => {
+    const checked = selectedSet.has(g.id);
+    const activeCnt = getVisibleItemsForGroup(g).length;
+    return `
+      <label class="group-chip ${checked ? "selected" : ""}">
+        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleGroupInDept('${escapeHtml(g.id)}')">
+        <span class="chip-lbl" title="${escapeHtml(g.title)}">${escapeHtml(g.title.replace(/ STOCK$/i, ""))}</span>
+        <span class="chip-cnt">${activeCnt}</span>
+      </label>
+    `;
+  }).join("");
+
+  return `
+    <!-- Print Header & Layout -->
+    <div class="ui-card">
+      <div class="ui-card-head">
+        <span class="ui-card-title">Sheet Header &amp; Density</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <label class="field-label">Branch Name
+          <input class="ui-input" type="text" value="${escapeHtml(dept.branch)}" placeholder="Blank line" oninput="updateDeptMeta('branch', this.value)">
+        </label>
+        <label class="field-label">Verification Date
+          <input class="ui-input" type="text" value="${escapeHtml(dept.date)}" placeholder="Blank line" oninput="updateDeptMeta('date', this.value)">
+        </label>
+      </div>
+      <div class="grid-2" style="align-items:center;">
+        <label class="field-label">Row Height
+          <select class="ui-select" onchange="setDensity(this.value)">
+            <option value="compact" ${state.density === "compact" ? "selected" : ""}>Compact (16.5px)</option>
+            <option value="standard" ${state.density === "standard" ? "selected" : ""}>Standard (20px)</option>
+            <option value="roomy" ${state.density === "roomy" ? "selected" : ""}>Roomy (23px)</option>
+          </select>
+        </label>
+        <div style="display:flex; flex-direction:column; gap:5px; padding-top:12px;">
+          <label class="check-row">
+            <input type="checkbox" ${state.showSignatures ? "checked" : ""} onchange="toggleSetting('showSignatures', this.checked)">
+            Sign-off footer
+          </label>
+          <label class="check-row">
+            <input type="checkbox" ${state.includeDiscontinuedOnPrint ? "checked" : ""} onchange="toggleSetting('includeDiscontinuedOnPrint', this.checked)">
+            Include discontinued
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Design Template Selector -->
+    <div class="ui-card">
+      <div class="ui-card-head">
+        <span class="ui-card-title">Design Format Template</span>
+      </div>
+      <div class="template-grid">${tplCards}</div>
+    </div>
+
+    <!-- Active Group Order + Auto-Fit -->
+    <div class="ui-card">
+      <div class="ui-card-head">
+        <span class="ui-card-title">Print Order (${dept.groupIds.length} Groups)</span>
+        <div style="display:flex; gap:5px;">
+          ${undoGroupOrder ? `<button class="ui-btn sm" onclick="undoAutoFit()">Undo</button>` : ""}
+          <button class="ui-btn sm autofit" onclick="runAutoFit()" title="Automatically pack fitting brands into Page 1 and minimize gaps">⚡ Auto-Fit Pages</button>
+        </div>
+      </div>
+      <div class="autofit-notice ${autofitBannerText ? "show" : ""}">
+        <span>${escapeHtml(autofitBannerText)}</span>
+        <button class="ui-btn sm" style="padding:1px 5px;" onclick="autofitBannerText=''; renderSidebarBody();">×</button>
+      </div>
+      <div class="order-list" id="order-list">${orderItemsHtml}</div>
+    </div>
+
+    <!-- Select Groups for Department Template -->
+    <div class="ui-card">
+      <div class="ui-card-head">
+        <span class="ui-card-title">Groups in "${escapeHtml(dept.name)}"</span>
+        <button class="ui-btn sm" onclick="openNewGroupModal()">+ New Group</button>
+      </div>
+      <div class="group-chip-grid">${groupChipsHtml}</div>
+    </div>
+  `;
+}
+
+function renderItemsTabHtml() {
+  const grp = getGroupById(editorGroupId) || state.groups[0];
+  if (!grp) {
+    return `<div class="ui-card"><button class="ui-btn primary" onclick="openNewGroupModal()">+ Create First Group</button></div>`;
+  }
+  editorGroupId = grp.id;
+
+  const activeCount = grp.items.filter(i => i.status !== "discontinued").length;
+  const discCount = grp.items.length - activeCount;
+
+  const q = editorSearch.trim().toLowerCase();
+  const filtered = grp.items
+    .map((it, idx) => ({ it, idx }))
+    .filter(({ it }) => {
+      if (!editorShowDiscontinued && it.status === "discontinued") return false;
+      if (q && !it.model.toLowerCase().includes(q) && !(it.mrp || "").toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+  const rowsHtml = filtered.length === 0
+    ? `<div style="padding:16px; text-align:center; font-size:12px; color:#64748b;">No matching items in this group.</div>`
+    : filtered.map(({ it, idx }) => {
+        const isDisc = it.status === "discontinued";
+        return `
+          <div class="item-row-card ${isDisc ? "discontinued" : ""}">
+            <div class="item-row-inputs">
+              <span class="item-row-idx">${idx + 1}</span>
+              <input class="ui-input" type="text" value="${escapeHtml(it.model)}" placeholder="Model name"
+                onchange="updateItemField('${grp.id}', '${it.id}', 'model', this.value)">
+              <input class="ui-input" type="text" value="${escapeHtml(it.mrp)}" placeholder="MRP"
+                onchange="updateItemField('${grp.id}', '${it.id}', 'mrp', this.value)">
+            </div>
+            <div class="item-row-controls">
+              <button type="button" class="status-pill ${isDisc ? "discontinued" : "active"}"
+                onclick="toggleItemStatus('${grp.id}', '${it.id}')"
+                title="Click to switch between Continued (Active) and Discontinued">
+                ${isDisc ? "● Discontinued (Click to Continue)" : "● Active / Continued"}
+              </button>
+              ${isDisc
+                ? `<button type="button" class="ui-btn sm danger-outline" onclick="openDeleteItemModal('${grp.id}', '${it.id}')">Delete...</button>`
+                : `<span class="del-hint" title="Discontinue item first before permanent deletion">Discontinue to delete</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+
+  return `
+    <div class="ui-card">
+      <div class="ui-card-head">
+        <span class="ui-card-title">Group Product Master (Shared)</span>
+        <button class="ui-btn sm primary" onclick="openNewGroupModal()">+ New Group</button>
+      </div>
+      <div style="font-size:11px; color:#475569; margin-bottom:8px;">
+        Items belong to their <strong>Group</strong> and sync automatically across all departments using that group.
+      </div>
+      <div style="display:flex; gap:5px; margin-bottom:8px;">
+        <select class="ui-select" style="flex:1; font-weight:700;" onchange="editorGroupId=this.value; renderSidebarBody();">
+          ${state.groups.map(g => {
+            const aCnt = g.items.filter(i => i.status !== "discontinued").length;
+            return `<option value="${escapeHtml(g.id)}" ${g.id === grp.id ? "selected" : ""}>${escapeHtml(g.title)} (${aCnt}/${g.items.length})</option>`;
+          }).join("")}
+        </select>
+        <button class="ui-btn sm" onclick="openRenameGroupModal('${grp.id}')">Rename</button>
+        <button class="ui-btn sm danger-outline" onclick="openDeleteGroupModal('${grp.id}')" title="Protected permanent group delete">Del...</button>
+      </div>
+
+      <!-- Quick Add Item -->
+      <div class="add-item-bar">
+        <input class="ui-input" id="new-item-model" type="text" placeholder="Add new model to ${escapeHtml(grp.title.replace(/ STOCK$/i,''))}..."
+          onkeydown="if(event.key==='Enter') addItemToGroup('${grp.id}')">
+        <input class="ui-input" id="new-item-mrp" type="text" placeholder="MRP"
+          onkeydown="if(event.key==='Enter') addItemToGroup('${grp.id}')">
+        <button class="ui-btn primary" onclick="addItemToGroup('${grp.id}')">+ Add</button>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <input class="ui-input" type="text" placeholder="Search items..." value="${escapeHtml(editorSearch)}"
+          oninput="editorSearch=this.value; renderSidebarBody();" style="flex:1;">
+        <label class="check-row" style="white-space:nowrap;">
+          <input type="checkbox" ${editorShowDiscontinued ? "checked" : ""} onchange="editorShowDiscontinued=this.checked; renderSidebarBody();">
+          Discontinued (${discCount})
+        </label>
+      </div>
+
+      <div class="item-editor-list">${rowsHtml}</div>
+    </div>
+  `;
+}
+
+function renderStockTabHtml() {
+  const dept = getActiveDept();
+  if (!dept) return "";
+
+  const activeGroups = dept.groupIds
+    .map(gid => getGroupById(gid))
+    .filter(g => g && getVisibleItemsForGroup(g).length > 0);
+
+  const q = stockSearch.trim().toLowerCase();
+  let tableRows = "";
+  let shownCount = 0;
+
+  activeGroups.forEach(grp => {
+    if (stockFilterGroupId !== "ALL" && stockFilterGroupId !== grp.id) return;
+    const visItems = getVisibleItemsForGroup(grp).filter(it => !q || it.model.toLowerCase().includes(q));
+    if (visItems.length === 0) return;
+
+    tableRows += `<tr class="grp-sep"><td colspan="5">${escapeHtml(grp.title)} (${visItems.length})</td></tr>`;
+    visItems.forEach(it => {
+      shownCount++;
+      const rec = getStockRecord(dept.id, it.id);
+      const cl = computeClosing(rec);
+      const clClass = cl === "" ? "" : (cl < 0 ? " neg" : " pos");
+      tableRows += `
+        <tr>
+          <td class="m-cell" title="${escapeHtml(it.model)}">${escapeHtml(it.model || "(Blank Model)")}</td>
+          <td><input class="qty-inp" type="number" value="${escapeHtml(rec.op)}" placeholder="-" oninput="setStockField('${dept.id}','${it.id}','op',this.value)"></td>
+          <td><input class="qty-inp" type="number" value="${escapeHtml(rec.inQty)}" placeholder="-" oninput="setStockField('${dept.id}','${it.id}','inQty',this.value)"></td>
+          <td><input class="qty-inp" type="number" value="${escapeHtml(rec.outQty)}" placeholder="-" oninput="setStockField('${dept.id}','${it.id}','outQty',this.value)"></td>
+          <td><span class="cl-badge${clClass}" id="cl_${it.id}">${cl === "" ? "—" : cl}</span></td>
+        </tr>
+      `;
+    });
+  });
+
+  if (shownCount === 0) {
+    tableRows = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">No matching active items in this department.</td></tr>`;
+  }
+
+  return `
+    <div class="ui-card">
+      <div class="ui-card-head">
+        <span class="ui-card-title">Stock Entry — ${escapeHtml(dept.name)}</span>
+        <button class="ui-btn sm danger-outline" onclick="openClearStockModal()">Clear Qty</button>
+      </div>
+      <div style="font-size:11px; color:#475569; margin-bottom:8px;">
+        No opening quantities by default. Enter <strong>OP</strong>, <strong>IN</strong>, or <strong>OUT</strong> — <strong>CL.</strong> auto-calculates (<code>OP + IN − OUT</code>) and updates group totals live.
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <select class="ui-select" onchange="stockFilterGroupId=this.value; renderSidebarBody();">
+          <option value="ALL" ${stockFilterGroupId === "ALL" ? "selected" : ""}>All Selected Groups</option>
+          ${activeGroups.map(g => `<option value="${escapeHtml(g.id)}" ${stockFilterGroupId === g.id ? "selected" : ""}>${escapeHtml(g.title.replace(/ STOCK$/i,''))}</option>`).join("")}
+        </select>
+        <input class="ui-input" type="text" placeholder="Filter model..." value="${escapeHtml(stockSearch)}" oninput="stockSearch=this.value; renderSidebarBody();">
+      </div>
+
+      <div class="stock-entry-wrap">
+        <table class="stock-entry-table">
+          <thead>
+            <tr>
+              <th class="col-m">MODEL</th>
+              <th style="width:14%">OP.</th>
+              <th style="width:14%">IN</th>
+              <th style="width:14%">OUT</th>
+              <th style="width:14%">CL.</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== DRAG & DROP GROUP REORDERING ==================== */
+function bindDragEvents() {
+  const list = document.getElementById("order-list");
+  if (!list) return;
+  const items = list.querySelectorAll(".order-item");
+  items.forEach(el => {
+    el.addEventListener("dragstart", e => {
+      dragSrcGroupId = el.dataset.gid;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    el.addEventListener("dragend", () => {
+      el.classList.remove("dragging");
+      list.querySelectorAll(".order-item").forEach(x => x.classList.remove("drag-over"));
+      dragSrcGroupId = null;
+    });
+    el.addEventListener("dragover", e => {
+      e.preventDefault();
+      if (el.dataset.gid !== dragSrcGroupId) {
+        el.classList.add("drag-over");
+      }
+    });
+    el.addEventListener("dragleave", () => {
+      el.classList.remove("drag-over");
+    });
+    el.addEventListener("drop", e => {
+      e.preventDefault();
+      el.classList.remove("drag-over");
+      const targetGid = el.dataset.gid;
+      if (!dragSrcGroupId || dragSrcGroupId === targetGid) return;
+      const dept = getActiveDept();
+      const fromIdx = dept.groupIds.indexOf(dragSrcGroupId);
+      const toIdx = dept.groupIds.indexOf(targetGid);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = dept.groupIds.splice(fromIdx, 1);
+      dept.groupIds.splice(toIdx, 0, moved);
+      autofitBannerText = "";
+      undoGroupOrder = null;
+      saveState();
+      renderSidebarBody();
+      renderPreview();
+    });
+  });
+}
+
+/* ==================== SHEET & GROUP ACTIONS ==================== */
+function updateDeptMeta(field, val) {
+  const dept = getActiveDept();
+  if (!dept) return;
+  dept[field] = val;
+  saveState();
+  renderPreview();
+}
+
+function setDesignTemplate(tplId) {
+  state.designTemplate = tplId;
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function setDensity(val) {
+  state.density = val;
+  const d = DENSITY_CONFIG[val] || DENSITY_CONFIG.compact;
+  document.documentElement.style.setProperty("--row-h", d.rowH + "px");
+  document.documentElement.style.setProperty("--font-size", d.fontSize + "px");
+  document.documentElement.style.setProperty("--sec-gap", d.sectionGap + "px");
+  saveState();
+  renderPreview();
+}
+
+function toggleSetting(key, checked) {
+  state[key] = checked;
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function toggleGroupInDept(gid) {
+  const dept = getActiveDept();
+  if (!dept) return;
+  const idx = dept.groupIds.indexOf(gid);
+  if (idx >= 0) {
+    dept.groupIds.splice(idx, 1);
+  } else {
+    dept.groupIds.push(gid);
+  }
+  autofitBannerText = "";
+  undoGroupOrder = null;
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function moveDeptGroup(idx, delta) {
+  const dept = getActiveDept();
+  if (!dept) return;
+  const target = idx + delta;
+  if (target < 0 || target >= dept.groupIds.length) return;
+  [dept.groupIds[idx], dept.groupIds[target]] = [dept.groupIds[target], dept.groupIds[idx]];
+  autofitBannerText = "";
+  undoGroupOrder = null;
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+/* ==================== MASTER ITEM & GROUP ACTIONS ==================== */
+function addItemToGroup(gid) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  const mInp = document.getElementById("new-item-model");
+  const pInp = document.getElementById("new-item-mrp");
+  const model = mInp.value.trim();
+  const mrp = pInp.value.trim();
+  if (!model) {
+    mInp.focus();
+    return;
+  }
+  grp.items.push({
+    id: uid("itm"),
+    model,
+    mrp,
+    status: "active"
+  });
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+  const nextM = document.getElementById("new-item-model");
+  if (nextM) nextM.focus();
+}
+
+function updateItemField(gid, itemId, field, val) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  const it = grp.items.find(x => x.id === itemId);
+  if (!it) return;
+  it[field] = val;
+  saveState();
+  renderPreview();
+}
+
+function toggleItemStatus(gid, itemId) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  const it = grp.items.find(x => x.id === itemId);
+  if (!it) return;
+  it.status = it.status === "discontinued" ? "active" : "discontinued";
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+/* ==================== GUARDED MODALS ==================== */
+function openModal(html) {
+  document.getElementById("modal-box").innerHTML = html;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function openDeleteItemModal(gid, itemId) {
+  const grp = getGroupById(gid);
+  const it = grp && grp.items.find(x => x.id === itemId);
+  if (!grp || !it) return;
+  openModal(`
+    <h3 class="modal-title danger">Permanent Delete Protection</h3>
+    <p class="modal-desc">
+      You are about to permanently delete <strong>${escapeHtml(it.model || "(Blank Model)")}</strong> from <strong>${escapeHtml(grp.title)}</strong>.
+    </p>
+    <div class="modal-warn-box">
+      This removes the product across <strong>ALL departments</strong> and clears its stock history. If you just stopped selling it, keep it <strong>Discontinued</strong> instead.
+    </div>
+    <label class="field-label">Type <strong>DELETE</strong> below to unlock permanent deletion:
+      <input class="ui-input" id="confirm-del-input" type="text" placeholder="Type DELETE"
+        oninput="document.getElementById('confirm-del-btn').disabled = (this.value.trim() !== 'DELETE')">
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn danger-solid" id="confirm-del-btn" disabled onclick="executeDeleteItem('${gid}', '${itemId}')">Permanently Delete</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById("confirm-del-input"); if (el) el.focus(); }, 30);
+}
+
+function executeDeleteItem(gid, itemId) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  grp.items = grp.items.filter(x => x.id !== itemId);
+  // Clean up stock references across departments
+  Object.keys(state.deptStock).forEach(did => {
+    if (state.deptStock[did] && state.deptStock[did][itemId]) {
+      delete state.deptStock[did][itemId];
+    }
+  });
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openNewGroupModal() {
+  openModal(`
+    <h3 class="modal-title">Create New Product Group</h3>
+    <p class="modal-desc">New groups are shared in the master catalog and automatically added to the active department.</p>
+    <label class="field-label">Group Title
+      <input class="ui-input" id="new-grp-title" type="text" placeholder="e.g. PRINTER STOCK or AUDIO STOCK"
+        onkeydown="if(event.key==='Enter') executeCreateGroup()">
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn primary" onclick="executeCreateGroup()">Create Group</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById("new-grp-title"); if (el) el.focus(); }, 30);
+}
+
+function executeCreateGroup() {
+  const el = document.getElementById("new-grp-title");
+  let title = (el ? el.value.trim() : "").toUpperCase();
+  if (!title) return;
+  if (!title.endsWith("STOCK")) title += " STOCK";
+  const newGrp = { id: uid("grp"), title, items: [] };
+  state.groups.push(newGrp);
+  const dept = getActiveDept();
+  if (dept && !dept.groupIds.includes(newGrp.id)) {
+    dept.groupIds.push(newGrp.id);
+  }
+  editorGroupId = newGrp.id;
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openRenameGroupModal(gid) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  openModal(`
+    <h3 class="modal-title">Rename Group</h3>
+    <label class="field-label">Group Title
+      <input class="ui-input" id="ren-grp-title" type="text" value="${escapeHtml(grp.title)}"
+        onkeydown="if(event.key==='Enter') executeRenameGroup('${gid}')">
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn primary" onclick="executeRenameGroup('${gid}')">Save Name</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById("ren-grp-title"); if (el) { el.focus(); el.select(); } }, 30);
+}
+
+function executeRenameGroup(gid) {
+  const grp = getGroupById(gid);
+  const el = document.getElementById("ren-grp-title");
+  if (!grp || !el || !el.value.trim()) return;
+  grp.title = el.value.trim().toUpperCase();
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openDeleteGroupModal(gid) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  openModal(`
+    <h3 class="modal-title danger">Delete Entire Group?</h3>
+    <p class="modal-desc">
+      This will permanently remove <strong>${escapeHtml(grp.title)}</strong> and all <strong>${grp.items.length}</strong> items inside it from every department template.
+    </p>
+    <div class="modal-warn-box">
+      If you only want to hide this group from the current department, uncheck it in <strong>Sheet &amp; Groups</strong> instead.
+    </div>
+    <label class="field-label">Type <strong>DELETE GROUP</strong> to confirm:
+      <input class="ui-input" id="confirm-del-grp" type="text" placeholder="Type DELETE GROUP"
+        oninput="document.getElementById('confirm-del-grp-btn').disabled = (this.value.trim() !== 'DELETE GROUP')">
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn danger-solid" id="confirm-del-grp-btn" disabled onclick="executeDeleteGroup('${gid}')">Delete Group</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById("confirm-del-grp"); if (el) el.focus(); }, 30);
+}
+
+function executeDeleteGroup(gid) {
+  state.groups = state.groups.filter(g => g.id !== gid);
+  state.departments.forEach(d => {
+    d.groupIds = d.groupIds.filter(id => id !== gid);
+  });
+  editorGroupId = state.groups[0] ? state.groups[0].id : "";
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openNewDeptModal() {
+  const cur = getActiveDept();
+  openModal(`
+    <h3 class="modal-title">New Department Template</h3>
+    <label class="field-label" style="margin-bottom:8px;">Department Name
+      <input class="ui-input" id="new-dept-name" type="text" placeholder="e.g. Pokhara Main"
+        onkeydown="if(event.key==='Enter') executeCreateDept()">
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="new-dept-copy" checked>
+      Copy selected groups from "${escapeHtml(cur ? cur.name : "")}"
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn primary" onclick="executeCreateDept()">Create Department</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById("new-dept-name"); if (el) el.focus(); }, 30);
+}
+
+function executeCreateDept() {
+  const nameEl = document.getElementById("new-dept-name");
+  const copyEl = document.getElementById("new-dept-copy");
+  const name = nameEl ? nameEl.value.trim() : "";
+  if (!name) return;
+  const cur = getActiveDept();
+  const newDept = {
+    id: uid("dept"),
+    name,
+    branch: name,
+    date: "",
+    groupIds: (copyEl && copyEl.checked && cur) ? [...cur.groupIds] : ["grp_accessories"]
+  };
+  state.departments.push(newDept);
+  state.activeDeptId = newDept.id;
+  saveState();
+  closeModal();
+  renderDeptDropdown();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openRenameDeptModal() {
+  const dept = getActiveDept();
+  if (!dept) return;
+  const canDelete = state.departments.length > 1;
+  openModal(`
+    <h3 class="modal-title">Edit Department Template</h3>
+    <label class="field-label">Department Name
+      <input class="ui-input" id="ren-dept-name" type="text" value="${escapeHtml(dept.name)}"
+        onkeydown="if(event.key==='Enter') executeRenameDept()">
+    </label>
+    <div class="modal-actions" style="justify-content:space-between;">
+      ${canDelete ? `<button class="ui-btn danger-outline" onclick="openDeleteDeptModal()">Delete Dept...</button>` : `<span></span>`}
+      <div style="display:flex; gap:8px;">
+        <button class="ui-btn" onclick="closeModal()">Cancel</button>
+        <button class="ui-btn primary" onclick="executeRenameDept()">Save</button>
+      </div>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById("ren-dept-name"); if (el) { el.focus(); el.select(); } }, 30);
+}
+
+function executeRenameDept() {
+  const dept = getActiveDept();
+  const el = document.getElementById("ren-dept-name");
+  if (!dept || !el || !el.value.trim()) return;
+  const oldName = dept.name;
+  dept.name = el.value.trim();
+  if (dept.branch === oldName) dept.branch = dept.name;
+  saveState();
+  closeModal();
+  renderDeptDropdown();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openDeleteDeptModal() {
+  const dept = getActiveDept();
+  if (!dept || state.departments.length <= 1) return;
+  openModal(`
+    <h3 class="modal-title danger">Delete Department Template?</h3>
+    <p class="modal-desc">Removes <strong>${escapeHtml(dept.name)}</strong> and its saved stock counts. Master product groups are NOT affected.</p>
+    <label class="field-label">Type <strong>DELETE</strong> to confirm:
+      <input class="ui-input" id="confirm-del-dept" type="text" placeholder="Type DELETE"
+        oninput="document.getElementById('confirm-del-dept-btn').disabled = (this.value.trim() !== 'DELETE')">
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn danger-solid" id="confirm-del-dept-btn" disabled onclick="executeDeleteDept()">Delete Department</button>
+    </div>
+  `);
+}
+
+function executeDeleteDept() {
+  const id = state.activeDeptId;
+  state.departments = state.departments.filter(d => d.id !== id);
+  delete state.deptStock[id];
+  state.activeDeptId = state.departments[0].id;
+  saveState();
+  closeModal();
+  renderDeptDropdown();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openClearStockModal() {
+  const dept = getActiveDept();
+  if (!dept) return;
+  openModal(`
+    <h3 class="modal-title">Clear Stock Quantities?</h3>
+    <p class="modal-desc">This will blank out all OP., IN, OUT, and CL. numbers for <strong>${escapeHtml(dept.name)}</strong> only (ready for a fresh physical count).</p>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn danger-solid" onclick="executeClearStock()">Clear All Quantities</button>
+    </div>
+  `);
+}
+
+function executeClearStock() {
+  const dept = getActiveDept();
+  if (dept) delete state.deptStock[dept.id];
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openResetModal() {
+  openModal(`
+    <h3 class="modal-title danger">Reset Everything to Defaults?</h3>
+    <p class="modal-desc">Restores all 5 built-in departments, all 17 product groups (195 items), and clears any custom edits or stock quantities.</p>
+    <label class="field-label">Type <strong>RESET</strong> to confirm:
+      <input class="ui-input" id="confirm-reset-inp" type="text" placeholder="Type RESET"
+        oninput="document.getElementById('confirm-reset-btn').disabled = (this.value.trim() !== 'RESET')">
+    </label>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn danger-solid" id="confirm-reset-btn" disabled onclick="executeReset()">Reset Studio</button>
+    </div>
+  `);
+}
+
+function executeReset() {
+  state = deepClone(DEFAULT_STATE);
+  autofitBannerText = "";
+  undoGroupOrder = null;
+  editorGroupId = state.groups[0].id;
+  stockFilterGroupId = "ALL";
+  saveState();
+  closeModal();
+  setDensity(state.density);
+  renderDeptDropdown();
+  renderSidebarBody();
+  renderPreview();
+}
+
+/* ==================== JSON BACKUP ==================== */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pranish_stock_studio_backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importJSON(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) && Array.isArray(parsed.groups) && Array.isArray(parsed.departments)) {
+        state = parsed;
+        saveState();
+        setDensity(state.density || "compact");
+        renderDeptDropdown();
+        renderSidebarBody();
+        renderPreview();
+      } else {
+        alert("Invalid backup JSON file (expected Pranish Stock Studio v2–v4 format).");
+      }
+    } catch (err) {
+      alert("Could not parse JSON: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = "";
+}
+
+/* ==================== RENDER A4 PREVIEW SHEETS ==================== */
+function buildPageHeaderHtml(isFirst, dept) {
+  const tpl = state.designTemplate;
+  const br = escapeHtml(dept.branch || "");
+  const dt = escapeHtml(dept.date || "");
+
+  if (tpl === "classic") {
+    let h = "";
+    if (isFirst) {
+      h += `
+        <div class="doc-header">
+          <div class="doc-store">${escapeHtml(state.storeName)}</div>
+          <div class="doc-sub">${escapeHtml(state.docTitle)}</div>
+        </div>
+      `;
+    }
+    h += `
+      <div class="meta-bar">
+        <div>Branch:<span class="meta-val">${br}</span></div>
+        <div>Date:<span class="meta-val">${dt}</span></div>
+      </div>
+    `;
+    return h;
+  }
+
+  if (tpl === "executive") {
+    if (!isFirst) {
+      return `
+        <div class="cont-meta-bar">
+          <span>${escapeHtml(state.storeName)} — ${escapeHtml(state.docTitle)}</span>
+          <span>Branch: ${br || "_______________"} &nbsp;|&nbsp; Date: ${dt || "___________"}</span>
+        </div>
+      `;
+    }
+    return `
+      <div class="doc-header-wrap">
+        <div class="brand-accent">
+          <div class="doc-store">${escapeHtml(state.storeName)}</div>
+          <div class="doc-sub">${escapeHtml(state.docTitle)}</div>
+        </div>
+        <div class="meta-box">
+          <span class="meta-k">Branch</span><span class="meta-v">${br}</span>
+          <span class="meta-k">Date</span><span class="meta-v">${dt}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  if (tpl === "minimal") {
+    if (!isFirst) {
+      return `
+        <div class="cont-meta-bar">
+          <span>${escapeHtml(state.storeName)} &middot; ${escapeHtml(dept.branch || dept.name)}</span>
+          <span>Date: ${dt || "_______________"}</span>
+        </div>
+      `;
+    }
+    return `
+      <div class="doc-header-wrap">
+        <div class="doc-top-line">
+          <div class="doc-store">${escapeHtml(state.storeName)}</div>
+          <div class="doc-sub">${escapeHtml(state.docTitle)}</div>
+        </div>
+        <div class="meta-strip">
+          <div>Branch:<span class="meta-val">${br}</span></div>
+          <div>Date:<span class="meta-val">${dt}</span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  // emerald
+  if (!isFirst) {
+    return `
+      <div class="cont-meta-bar">
+        <span>${escapeHtml(state.storeName)} &mdash; PHYSICAL STOCK AUDIT</span>
+        <span>Branch: ${br || "_______________"} &nbsp;|&nbsp; Date: ${dt || "___________"}</span>
+      </div>
+    `;
+  }
+  return `
+    <div class="doc-header-wrap">
+      <div>
+        <div class="doc-store">${escapeHtml(state.storeName)}</div>
+        <div class="doc-sub">${escapeHtml(state.docTitle)}</div>
+      </div>
+      <div class="meta-box">
+        <span class="meta-k">Branch</span><span class="meta-v">${br}</span>
+        <span class="meta-k">Date</span><span class="meta-v">${dt}</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildBlockHtml(block, deptId) {
+  let rowsHtml = "";
+
+  block.items.forEach((it, i) => {
+    const sn = block.startSn + i;
+    const rec = getStockRecord(deptId, it.id);
+    const cl = computeClosing(rec);
+    const discTag = it.status === "discontinued" ? " [DISC.]" : "";
+    rowsHtml += `
+      <tr>
+        <td class="td-sn">${sn}</td>
+        <td class="td-model">${escapeHtml(it.model)}${discTag}</td>
+        <td class="td-num">${escapeHtml(rec.op)}</td>
+        <td class="td-num">${escapeHtml(rec.inQty)}</td>
+        <td class="td-num">${escapeHtml(rec.outQty)}</td>
+        <td class="td-num" style="font-weight:${cl !== "" ? "700" : "400"}">${cl === "" ? "" : cl}</td>
+        <td class="td-mrp">${escapeHtml(it.mrp || "")}</td>
+      </tr>
+    `;
+  });
+
+  if (block.showTotal) {
+    let sumOp = 0, sumIn = 0, sumOut = 0, sumCl = 0;
+    let anyOp = false, anyIn = false, anyOut = false, anyCl = false;
+
+    block.allGroupItems.forEach(it => {
+      const rec = getStockRecord(deptId, it.id);
+      if (hasVal(rec.op)) { sumOp += Number(rec.op); anyOp = true; }
+      if (hasVal(rec.inQty)) { sumIn += Number(rec.inQty); anyIn = true; }
+      if (hasVal(rec.outQty)) { sumOut += Number(rec.outQty); anyOut = true; }
+      const cl = computeClosing(rec);
+      if (cl !== "") { sumCl += cl; anyCl = true; }
+    });
+
+    rowsHtml += `
+      <tr class="total-row">
+        <td class="td-sn"></td>
+        <td class="td-model">TOTAL</td>
+        <td class="td-num">${anyOp ? sumOp : ""}</td>
+        <td class="td-num">${anyIn ? sumIn : ""}</td>
+        <td class="td-num">${anyOut ? sumOut : ""}</td>
+        <td class="td-num">${anyCl ? sumCl : ""}</td>
+        <td class="td-mrp"></td>
+      </tr>
+    `;
+  }
+
+  return `
+    <div class="stock-section">
+      <div class="section-banner">
+        <span>${block.secNum}. ${escapeHtml(block.title)}</span>
+        <span class="sec-badge">${block.allGroupItems.length} SKUs</span>
+      </div>
+      <table class="stock-table">
+        <colgroup>
+          <col class="col-sn">
+          <col class="col-model">
+          <col class="col-op">
+          <col class="col-in">
+          <col class="col-out">
+          <col class="col-cl">
+          <col class="col-mrp">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>S.N.</th>
+            <th class="col-model-h">MODEL</th>
+            <th>OP.</th>
+            <th>IN</th>
+            <th>OUT</th>
+            <th>CL.</th>
+            <th>MRP</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderPreview() {
+  const dept = getActiveDept();
+  const stage = document.getElementById("pages-stage");
+  if (!dept) {
+    stage.innerHTML = "";
+    return;
+  }
+
+  const pages = paginateDepartment(dept);
+  const totalPages = pages.length;
+  const tplClass = "tpl-" + state.designTemplate;
+
+  let activeItemCount = 0;
+  let activeGroupCount = 0;
+  dept.groupIds.forEach(gid => {
+    const g = getGroupById(gid);
+    if (!g) return;
+    const cnt = getVisibleItemsForGroup(g).length;
+    if (cnt > 0) {
+      activeGroupCount++;
+      activeItemCount += cnt;
+    }
+  });
+
+  stage.innerHTML = pages.map((pg, idx) => {
+    const isLast = idx === totalPages - 1;
+    const bodyContent = pg.isEmpty
+      ? `<div class="empty-sheet-msg">No active groups selected for <strong>${escapeHtml(dept.name)}</strong>.<br>Check groups in the left panel to build this verification sheet.</div>`
+      : pg.blocks.map(b => buildBlockHtml(b, dept.id)).join("");
+
+    const sigHtml = (isLast && state.showSignatures && !pg.isEmpty)
+      ? `
+        <div class="sig-block" style="${pg.compactSig ? "padding-top:6px;" : ""}">
+          <div class="sig-col"><div class="sig-line">Counted By</div></div>
+          <div class="sig-col"><div class="sig-line">Verified By</div></div>
+          <div class="sig-col"><div class="sig-line">Store Manager</div></div>
+        </div>
+      `
+      : "";
+
+    return `
+      <div class="a4-page ${tplClass}">
+        <div class="page-body">
+          ${buildPageHeaderHtml(pg.isFirst, dept)}
+          ${bodyContent}
+          ${sigHtml}
+        </div>
+        <div class="page-footer">
+          <span class="pf-left">${escapeHtml(state.storeName)} &bull; ${escapeHtml(dept.name)}</span>
+          <span class="pf-mid">Page ${idx + 1} of ${totalPages}</span>
+          <span class="pf-right">${escapeHtml(getTemplateMeta().name)}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("preview-stats").innerHTML = `
+    <span class="stat-pill"><strong>${escapeHtml(dept.name)}</strong></span>
+    <span class="stat-pill">Groups: <strong>${activeGroupCount}</strong></span>
+    <span class="stat-pill">Models: <strong>${activeItemCount}</strong></span>
+    <span class="stat-pill">A4 Pages: <strong>${totalPages}</strong></span>
+  `;
+
+  applyZoom();
+}
+
+function applyZoom() {
+  const sel = document.getElementById("sel-zoom");
+  const scroll = document.getElementById("preview-scroll");
+  const stage = document.getElementById("pages-stage");
+  if (!sel || !scroll || !stage) return;
+
+  const val = sel.value;
+  if (val === "fit") {
+    // 210mm ~= 794px at 96dpi
+    const availW = scroll.clientWidth - 52;
+    const scale = Math.min(1, Math.max(0.55, availW / 794));
+    stage.style.zoom = scale.toFixed(3);
+  } else {
+    stage.style.zoom = val;
+  }
+}
+
+window.addEventListener("resize", () => {
+  if (document.getElementById("sel-zoom").value === "fit") applyZoom();
+});
+
+async function syncPhysicalStock(force = false) {
+  const status = document.getElementById('stock-sync-status');
+  const button = document.getElementById('stock-sync-button');
+  button.disabled = true;
+  status.textContent = 'Syncing physical stock…';
+  status.removeAttribute('title');
+  status.style.color = '#cbd5e1';
+  try {
+    if (!window.PhysicalStockSync) throw new Error('Stock sync service is unavailable.');
+    const { products, syncedAt } = await window.PhysicalStockSync.ensureFresh(force);
+    status.textContent = `${products.length.toLocaleString()} stock batches · synced ${new Date(syncedAt).toLocaleString()}`;
+    status.style.color = '#86efac';
+  } catch (error) {
+    console.error('Unable to sync verification stock data:', error);
+    let cachedBatches = '';
+    try {
+      const cached = window.PhysicalStockSync?.readCache();
+      if (cached) cachedBatches = ` · ${cached.products.length.toLocaleString()} cached batches`;
+    } catch (cacheError) {
+      console.error('Unable to read cached verification stock:', cacheError);
+    }
+    status.textContent = `Stock sync failed${cachedBatches}`;
+    status.title = error.message;
+    status.style.color = '#fca5a5';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById('stock-sync-button').addEventListener('click', () => syncPhysicalStock(true));
+
+// Initialize
+setDensity(state.density || "compact");
+renderDeptDropdown();
+renderSidebarBody();
+renderPreview();
+syncPhysicalStock(false);
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@ function catalogApp() {
         _physicalStockReportSource: null, _physicalStockReportCache: null,
         inventoryAnalytics: null, analyticsEngine: null,
         loading: false, loadingAccessories: false, loadingSecondHand: false, loadingPhysicalStock: false,
-        lastSynced: '', lastSyncedAccessories: '', lastSyncedSecondHand: '', lastSyncedPhysicalStock: '',
+        lastSynced: '', lastSyncedAccessories: '', lastSyncedSecondHand: '', lastSyncedPhysicalStock: '', stockSyncError: '',
         activeTab: 'summary', showAllPrices: false, showNav: true, lastScrollY: 0,
         cacheKeys: {
             accessoriesData: 'catalog_accessories_data', accessoriesTime: 'catalog_accessories_time',
@@ -42,7 +42,8 @@ function catalogApp() {
         formatStockValue(value) { return 'Rs. ' + this.parseNum(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
         cleanCurrencyText(value) { return this.formatCurrency(value); },
         isToday(value) { if (!value) return false; const date = new Date(value); return !Number.isNaN(date.getTime()) && date.toDateString() === new Date().toDateString(); },
-        isCacheStale() { const time = localStorage.getItem(this.cacheKeys.globalTime); return !time || !this.isToday(time); },
+        isCacheStale(key = this.cacheKeys.globalTime) { const time = localStorage.getItem(key); return !time || !this.isToday(time); },
+        formatSyncTime(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString(); },
 
         init() {
             this.loadAllCaches();
@@ -50,7 +51,19 @@ function catalogApp() {
                 this.analyticsEngine = module;
                 this.refreshInventoryAnalytics();
             }).catch(error => console.error('Unable to load inventory analytics module:', error));
-            if (this.isCacheStale() || !this.products.length || !this.secondHandProducts.length) this.fetchAllData();
+            const accessoriesStale = this.isCacheStale(this.cacheKeys.accessoriesTime) || !this.products.length;
+            const secondHandStale = this.isCacheStale(this.cacheKeys.secondHandTime) || !this.secondHandProducts.length;
+            if (accessoriesStale || secondHandStale) {
+                this.loading = true;
+                if (accessoriesStale) this.fetchAccessoriesData();
+                if (secondHandStale) this.fetchSecondHandData();
+            }
+            if (!window.PhysicalStockSync) {
+                this.stockSyncError = 'Stock sync service is unavailable.';
+                console.error(this.stockSyncError);
+            } else if (!window.PhysicalStockSync.isFresh()) {
+                this.fetchPhysicalStockData(false);
+            }
             if (this.activeTab === 'analytics') setTimeout(() => this.renderCharts(), 150);
         },
         handleScroll() { const y = window.scrollY; this.showNav = !(y > this.lastScrollY && y > 60); this.lastScrollY = y; },
@@ -59,7 +72,7 @@ function catalogApp() {
 
         loadAllCaches() {
             this.loadAccessoriesFromCache(); this.loadSecondHandFromCache(); this.loadPhysicalStockFromCache();
-            this.lastSynced = localStorage.getItem(this.cacheKeys.globalTime) || this.lastSyncedSecondHand || this.lastSyncedAccessories || '';
+            this.lastSynced = this.lastSyncedPhysicalStock || localStorage.getItem(this.cacheKeys.globalTime) || this.lastSyncedSecondHand || this.lastSyncedAccessories || '';
         },
         loadAccessoriesFromCache() {
             try {
@@ -85,6 +98,12 @@ function catalogApp() {
         },
         loadPhysicalStockFromCache() {
             try {
+                const cached = window.PhysicalStockSync?.readCache();
+                if (cached) {
+                    this.physicalStockProducts = cached.products;
+                    this.lastSyncedPhysicalStock = this.formatSyncTime(cached.syncedAt);
+                    return;
+                }
                 const data = localStorage.getItem(this.cacheKeys.physicalStockData) || localStorage.getItem('inv_scan_products') || localStorage.getItem('inv_scan_product') || localStorage.getItem('physicalStock');
                 this.lastSyncedPhysicalStock = localStorage.getItem(this.cacheKeys.physicalStockTime) || '';
                 if (data) this.physicalStockProducts = JSON.parse(data) || [];
@@ -100,14 +119,21 @@ function catalogApp() {
             localStorage.setItem(this.cacheKeys.secondHandData, JSON.stringify(data)); localStorage.setItem(this.cacheKeys.secondHandTime, now); localStorage.setItem(this.cacheKeys.globalTime, now);
             this.lastSyncedSecondHand = now; this.lastSynced = now;
         },
-        savePhysicalStockToCache(data) {
-            const now = new Date().toLocaleString();
-            localStorage.setItem(this.cacheKeys.physicalStockData, JSON.stringify(data)); localStorage.setItem(this.cacheKeys.physicalStockTime, now); localStorage.setItem('inv_scan_products', JSON.stringify(data));
-            this.lastSyncedPhysicalStock = now; this._physicalStockReportSource = null; this.refreshInventoryAnalytics();
+        savePhysicalStockToCache(data, syncedAt) {
+            const timestamp = syncedAt || new Date().toISOString();
+            localStorage.setItem(this.cacheKeys.physicalStockData, JSON.stringify(data));
+            localStorage.setItem(this.cacheKeys.physicalStockTime, timestamp);
+            localStorage.setItem('inv_scan_products', JSON.stringify(data));
+            localStorage.setItem(this.cacheKeys.globalTime, timestamp);
+            this.lastSyncedPhysicalStock = this.formatSyncTime(timestamp);
+            this.lastSynced = this.lastSyncedPhysicalStock;
+            this.stockSyncError = '';
+            this._physicalStockReportSource = null;
+            this.refreshInventoryAnalytics();
         },
 
         fetchData() { this.fetchAllData(); },
-        fetchAllData() { this.loading = true; this.fetchAccessoriesData(); this.fetchSecondHandData(); this.fetchPhysicalStockData(); },
+        fetchAllData() { this.loading = true; this.fetchAccessoriesData(); this.fetchSecondHandData(); this.fetchPhysicalStockData(true); },
         loadSheet(id, sheetName, callback, loadingKey) {
             const script = document.createElement('script'), sheet = sheetName ? `&sheet=${encodeURIComponent(sheetName)}` : '';
             script.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=responseHandler:${callback}${sheet}&_=${Date.now()}`;
@@ -150,27 +176,31 @@ function catalogApp() {
             };
             this.loadSheet('1ZbuOEyC1OkxFQGImGZEwOlfK4Zi6mLYKB2BOkep-LE0', 'Sheet2', 'processSheet2Data', 'loadingSecondHand');
         },
-        fetchPhysicalStockData() {
+        fetchPhysicalStockData(force = true) {
+            this.loading = true;
             this.loadingPhysicalStock = true;
-            window.processPhysicalStockData = json => {
-                try {
-                    const headers = json.table.cols.map(c => (c?.label || '').trim()), value = (row, index) => index >= 0 && row.c?.[index] ? (row.c[index].v ?? row.c[index].f ?? '') : '';
-                    this.physicalStockProducts = json.table.rows.map((row, id) => {
-                        if (!row?.c) return null;
-                        const product = { id };
-                        headers.forEach((header, index) => {
-                            if (!header) return;
-                            const raw = value(row, index);
-                            product[header] = /warehouse|jawalakhel|stock|qty|rate|value|mrp/i.test(header) ? this.parseNum(raw) : String(raw ?? '').trim();
-                        });
-                        return product['ITEM CODE'] || product['ITEM NAME'] ? product : null;
-                    }).filter(Boolean);
-                    this.savePhysicalStockToCache(this.physicalStockProducts);
+            this.stockSyncError = '';
+            if (!window.PhysicalStockSync) {
+                this.stockSyncError = 'Stock sync service is unavailable.';
+                console.error(this.stockSyncError);
+                this.loadingPhysicalStock = false;
+                this.checkOverallLoading();
+                return;
+            }
+            window.PhysicalStockSync.ensureFresh(force)
+                .then(({ products, syncedAt }) => {
+                    this.physicalStockProducts = products;
+                    this.savePhysicalStockToCache(products, syncedAt);
                     if (this.activeTab === 'analytics') setTimeout(() => this.renderCharts(), 100);
-                } catch (error) { console.error('Error parsing physical stock:', error); }
-                finally { this.loadingPhysicalStock = false; this.checkOverallLoading(); }
-            };
-            this.loadSheet('1ZbuOEyC1OkxFQGImGZEwOlfK4Zi6mLYKB2BOkep-LE0', 'physical stock', 'processPhysicalStockData', 'loadingPhysicalStock');
+                })
+                .catch(error => {
+                    this.stockSyncError = `Stock sync failed: ${error.message}`;
+                    console.error('Unable to sync physical stock:', error);
+                })
+                .finally(() => {
+                    this.loadingPhysicalStock = false;
+                    this.checkOverallLoading();
+                });
         },
         checkOverallLoading() { if (!this.loadingAccessories && !this.loadingSecondHand && !this.loadingPhysicalStock) this.loading = false; },
         get filteredProducts() {
