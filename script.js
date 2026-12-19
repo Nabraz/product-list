@@ -129,7 +129,7 @@ function catalogApp() {
                 } catch (error) { console.error('Error parsing accessories:', error); }
                 finally { this.loadingAccessories = false; this.checkOverallLoading(); }
             };
-            this.loadSheet('1pixGGUak_L7P_Xrz-TE52qXNWZkTZ7Xy-84DvUrJt_I', '', 'processSheetData', 'loadingAccessories');
+            this.loadSheet('1ZbuOEyC1OkxFQGImGZEwOlfK4Zi6mLYKB2BOkep-LE0', '', 'processSheetData', 'loadingAccessories');
         },
         fetchSecondHandData() {
             this.loadingSecondHand = true;
@@ -148,7 +148,7 @@ function catalogApp() {
                 } catch (error) { console.error('Error parsing second-hand data:', error); }
                 finally { this.loadingSecondHand = false; this.checkOverallLoading(); }
             };
-            this.loadSheet('1pixGGUak_L7P_Xrz-TE52qXNWZkTZ7Xy-84DvUrJt_I', 'Sheet2', 'processSheet2Data', 'loadingSecondHand');
+            this.loadSheet('1ZbuOEyC1OkxFQGImGZEwOlfK4Zi6mLYKB2BOkep-LE0', 'Sheet2', 'processSheet2Data', 'loadingSecondHand');
         },
         fetchPhysicalStockData() {
             this.loadingPhysicalStock = true;
@@ -170,7 +170,7 @@ function catalogApp() {
                 } catch (error) { console.error('Error parsing physical stock:', error); }
                 finally { this.loadingPhysicalStock = false; this.checkOverallLoading(); }
             };
-            this.loadSheet('1Bbdlx6P8VoxirhhzivUNtvIWWw9ROhJ3', 'physical stock', 'processPhysicalStockData', 'loadingPhysicalStock');
+            this.loadSheet('1ZbuOEyC1OkxFQGImGZEwOlfK4Zi6mLYKB2BOkep-LE0', 'physical stock', 'processPhysicalStockData', 'loadingPhysicalStock');
         },
         checkOverallLoading() { if (!this.loadingAccessories && !this.loadingSecondHand && !this.loadingPhysicalStock) this.loading = false; },
         get filteredProducts() {
