@@ -29,7 +29,11 @@ function catalogApp() {
             physicalStockData: 'catalog_physicalstock_data', physicalStockTime: 'catalog_physicalstock_time',
             globalTime: 'catalog_global_time'
         },
-        shSearchQuery: '', shFilterBy: 'branch', shFilterValue: '', shGroupBy: 'branch',
+        shSearchQuery: '', shFilterBy: 'branch', shFilterValue: '', shGroupBy: 'branch', shStatusFilter: 'available',
+        shModalOpen: false, shSaving: false, shDeletingId: null, shError: '',
+        shForm: { branch: 'Main Branch', brand: 'iPhone', type: 'iPhone', acquiredDate: '', productName: '', costPrice: '', expectedSalesPrice: '', imei: '', color: '', batteryHealth: '', otherInfo: '' },
+        shSoldModalOpen: false, shSoldSaving: false, shSoldTarget: null,
+        shSoldForm: { soldDate: '', soldPrice: '', soldDetails: '' },
 
         parseNum(value) {
             if (value === null || value === undefined || value === '' || value === '-') return 0;
@@ -49,10 +53,9 @@ function catalogApp() {
                 this.analyticsEngine = module;
                 this.refreshInventoryAnalytics();
             }).catch(error => console.error('Unable to load inventory analytics module:', error));
-            const secondHandStale = this.isCacheStale(this.cacheKeys.secondHandTime) || !this.secondHandProducts.length;
-            if (secondHandStale) {
-                this.loading = true;
-                this.fetchSecondHandData();
+            this.fetchSecondHandData();
+            if (window.SecondHandCloud && window.SecondHandCloud.isConfigured()) {
+                window.SecondHandCloud.subscribe(() => this.fetchSecondHandData());
             }
             if (!window.PhysicalStockSync) {
                 this.stockSyncError = 'Stock sync service is unavailable.';
@@ -78,7 +81,9 @@ function catalogApp() {
                     id: p.id ?? index, branch: p.branch || 'Main Branch', brand: p.brand || 'iPhone', type: p.type || 'iPhone',
                     acquiredDate: p.acquiredDate || '-', age: p.age ?? '', productName: p.productName || p.name || 'Device',
                     costPrice: this.parseNum(p.costPrice), expectedSalesPrice: this.parseNum(p.expectedSalesPrice),
-                    imei: p.imei || '-', color: p.color || '', batteryHealth: this.parseNum(p.batteryHealth), otherInfo: p.otherInfo || ''
+                    imei: p.imei || '-', color: p.color || '', batteryHealth: this.parseNum(p.batteryHealth), otherInfo: p.otherInfo || '',
+                    status: p.status === 'sold' ? 'sold' : 'available',
+                    soldDate: p.soldDate || '', soldPrice: p.soldPrice !== null && p.soldPrice !== undefined ? this.parseNum(p.soldPrice) : null, soldDetails: p.soldDetails || ''
                 }));
             } catch (error) { console.error('Error loading second-hand cache:', error); this.secondHandProducts = []; }
         },
@@ -122,43 +127,159 @@ function catalogApp() {
 
         fetchData() { this.fetchAllData(); },
         fetchAllData() { this.loading = true; this.fetchSecondHandData(); this.fetchPhysicalStockData(true); },
-        loadSheet(id, sheetName, callback, loadingKey) {
-            const script = document.createElement('script'), sheet = sheetName ? `&sheet=${encodeURIComponent(sheetName)}` : '';
-            let settled = false;
-            const done = () => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(timeout);
-                script.remove();
+        openAddSecondHand() {
+            const now = new Date();
+            const today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+            this.shError = '';
+            this.shForm = {
+                branch: this.shFilterBy === 'branch' && this.shFilterValue ? this.shFilterValue : 'Main Branch',
+                brand: 'iPhone',
+                type: this.shFilterBy === 'type' && this.shFilterValue ? this.shFilterValue : 'iPhone',
+                acquiredDate: today,
+                productName: '',
+                costPrice: '',
+                expectedSalesPrice: '',
+                imei: '',
+                color: '',
+                batteryHealth: '',
+                otherInfo: ''
             };
-            const timeout = setTimeout(() => {
-                done();
-                this[loadingKey] = false;
-                this.checkOverallLoading();
-            }, 20000);
-            script.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=responseHandler:${callback}${sheet}&_=${Date.now()}`;
-            script.onload = done;
-            script.onerror = () => { done(); this[loadingKey] = false; this.checkOverallLoading(); };
-            document.body.appendChild(script);
+            this.shModalOpen = true;
         },
-        fetchSecondHandData() {
-            this.loadingSecondHand = true;
-            window.processSheet2Data = json => {
-                try {
-                    const cols = json.table.cols.map(c => (c?.label || '').trim()), find = regex => cols.findIndex(c => regex.test(c));
-                    const ix = { branch: find(/^branch$/i), brand: find(/^brand(s)?$/i), type: find(/^type$/i), date: find(/acquired/i), name: find(/product name/i), cost: find(/cost price/i), sale: find(/expected sales/i), imei: find(/imei/i), color: find(/^color$/i), battery: find(/battery/i), info: find(/other info/i) };
-                    const value = (row, index) => index > -1 && row.c[index] ? (row.c[index].f ?? row.c[index].v ?? '') : '';
-                    this.secondHandProducts = json.table.rows.map((row, id) => {
-                        const productName = value(row, ix.name); if (!productName) return null;
-                        const acquiredDate = value(row, ix.date), date = new Date(acquiredDate);
-                        const age = acquiredDate && !Number.isNaN(date.getTime()) ? Math.max(0, Math.floor((Date.now() - date) / 86400000)) : '';
-                        return { id, branch: value(row, ix.branch) || 'Main Branch', brand: value(row, ix.brand) || 'iPhone', type: value(row, ix.type) || 'iPhone', acquiredDate: acquiredDate || '-', age, productName, costPrice: this.parseNum(value(row, ix.cost)), expectedSalesPrice: this.parseNum(value(row, ix.sale)), imei: value(row, ix.imei) || '-', color: value(row, ix.color), batteryHealth: this.parseNum(value(row, ix.battery)), otherInfo: value(row, ix.info) };
-                    }).filter(Boolean);
-                    this.saveSecondHandToCache(this.secondHandProducts);
-                } catch (error) { console.error('Error parsing second-hand data:', error); }
-                finally { this.loadingSecondHand = false; this.checkOverallLoading(); }
+        closeAddSecondHand() {
+            if (this.shSaving) return;
+            this.shModalOpen = false;
+        },
+        async saveSecondHandDevice() {
+            if (!String(this.shForm.productName || '').trim()) {
+                this.shError = 'Product name is required.';
+                return;
+            }
+            if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
+                this.shError = 'Supabase is not available. Please check your connection.';
+                return;
+            }
+            this.shSaving = true;
+            this.shError = '';
+            try {
+                const created = await window.SecondHandCloud.addDevice(this.shForm);
+                this.secondHandProducts = [created, ...this.secondHandProducts.filter(p => p.id !== created.id)];
+                this.saveSecondHandToCache(this.secondHandProducts);
+                this.shModalOpen = false;
+            } catch (error) {
+                console.error('Error adding second-hand device:', error);
+                this.shError = `Failed to save device: ${error.message}`;
+            } finally {
+                this.shSaving = false;
+            }
+        },
+        openMarkSold(item) {
+            if (!item || !item.id) return;
+            const now = new Date();
+            const today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+            this.shError = '';
+            this.shSoldTarget = item;
+            this.shSoldForm = {
+                soldDate: today,
+                soldPrice: item.expectedSalesPrice || '',
+                soldDetails: ''
             };
-            this.loadSheet('1ZbuOEyC1OkxFQGImGZEwOlfK4Zi6mLYKB2BOkep-LE0', 'Sheet2', 'processSheet2Data', 'loadingSecondHand');
+            this.shSoldModalOpen = true;
+        },
+        closeMarkSold() {
+            if (this.shSoldSaving) return;
+            this.shSoldModalOpen = false;
+            this.shSoldTarget = null;
+        },
+        async saveMarkSold() {
+            if (!this.shSoldTarget || !this.shSoldTarget.id) return;
+            if (!this.shSoldForm.soldDate) {
+                this.shError = 'Sold date is required.';
+                return;
+            }
+            if (this.shSoldForm.soldPrice === '' || this.shSoldForm.soldPrice === null) {
+                this.shError = 'Sold price is required.';
+                return;
+            }
+            if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
+                this.shError = 'Supabase is not available. Please check your connection.';
+                return;
+            }
+            this.shSoldSaving = true;
+            this.shError = '';
+            try {
+                const updated = await window.SecondHandCloud.markSold(this.shSoldTarget.id, this.shSoldForm);
+                this.secondHandProducts = this.secondHandProducts.map(p => p.id === updated.id ? updated : p);
+                this.saveSecondHandToCache(this.secondHandProducts);
+                this.shSoldModalOpen = false;
+                this.shSoldTarget = null;
+            } catch (error) {
+                console.error('Error marking device as sold:', error);
+                this.shError = `Failed to mark sold: ${error.message}`;
+            } finally {
+                this.shSoldSaving = false;
+            }
+        },
+        async restoreSecondHandDevice(item) {
+            if (!item || !item.id) return;
+            if (!confirm(`Mark "${item.productName}" as Available again?`)) return;
+            if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
+                this.shError = 'Supabase is not available. Please check your connection.';
+                return;
+            }
+            this.shDeletingId = item.id;
+            this.shError = '';
+            try {
+                const updated = await window.SecondHandCloud.markAvailable(item.id);
+                this.secondHandProducts = this.secondHandProducts.map(p => p.id === updated.id ? updated : p);
+                this.saveSecondHandToCache(this.secondHandProducts);
+            } catch (error) {
+                console.error('Error restoring device:', error);
+                this.shError = `Failed to restore device: ${error.message}`;
+            } finally {
+                this.shDeletingId = null;
+            }
+        },
+        async deleteSecondHandDevice(item) {
+            if (!item || !item.id) return;
+            if (!confirm(`Delete "${item.productName}"? This will remove it from Supabase for all devices.`)) return;
+            if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
+                this.shError = 'Supabase is not available. Please check your connection.';
+                return;
+            }
+            this.shDeletingId = item.id;
+            this.shError = '';
+            try {
+                await window.SecondHandCloud.deleteDevice(item.id);
+                this.secondHandProducts = this.secondHandProducts.filter(p => p.id !== item.id);
+                this.saveSecondHandToCache(this.secondHandProducts);
+            } catch (error) {
+                console.error('Error deleting second-hand device:', error);
+                this.shError = `Failed to delete device: ${error.message}`;
+            } finally {
+                this.shDeletingId = null;
+            }
+        },
+        async fetchSecondHandData() {
+            this.loadingSecondHand = true;
+            this.shError = '';
+            if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
+                this.shError = 'Supabase is unavailable for Second Hand DB (showing cached devices).';
+                this.loadingSecondHand = false;
+                this.checkOverallLoading();
+                return;
+            }
+            try {
+                const items = await window.SecondHandCloud.fetchAll();
+                this.secondHandProducts = items;
+                this.saveSecondHandToCache(this.secondHandProducts);
+            } catch (error) {
+                console.error('Error loading second-hand devices from Supabase:', error);
+                this.shError = `Second hand sync failed: ${error.message}`;
+            } finally {
+                this.loadingSecondHand = false;
+                this.checkOverallLoading();
+            }
         },
         fetchPhysicalStockData(force = true) {
             this.loading = true;
@@ -188,9 +309,17 @@ function catalogApp() {
         },
         checkOverallLoading() { if (!this.loadingSecondHand && !this.loadingPhysicalStock) this.loading = false; },
         get shFilterOptions() { return [...new Set(this.secondHandProducts.map(p => this.shFilterBy === 'branch' ? p.branch : p.type))].filter(Boolean).sort(); },
+        get shAvailableCount() { return this.secondHandProducts.filter(p => p.status !== 'sold').length; },
+        get shSoldCount() { return this.secondHandProducts.filter(p => p.status === 'sold').length; },
         get filteredSecondHand() {
             const q = this.shSearchQuery.toLowerCase().trim();
-            return this.secondHandProducts.filter(p => (!q || [p.productName,p.brand,p.type,p.imei,p.color].some(v => String(v).toLowerCase().includes(q))) && (!this.shFilterValue || (this.shFilterBy === 'branch' ? p.branch : p.type) === this.shFilterValue));
+            return this.secondHandProducts.filter(p => {
+                const isSold = p.status === 'sold';
+                if (this.shStatusFilter === 'available' && isSold) return false;
+                if (this.shStatusFilter === 'sold' && !isSold) return false;
+                return (!q || [p.productName,p.brand,p.type,p.imei,p.color,p.soldDetails].some(v => String(v || '').toLowerCase().includes(q))) &&
+                    (!this.shFilterValue || (this.shFilterBy === 'branch' ? p.branch : p.type) === this.shFilterValue);
+            });
         },
         get groupedSecondHand() {
             const groups = new Map();

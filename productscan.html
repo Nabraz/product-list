@@ -8,10 +8,22 @@
 <script src="physicalStockSync.js"></script>
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <style>
-body{background:#f0f2f5;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif}.app-shell{width:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;position:relative}main{padding:10px 12px calc(84px + max(env(safe-area-inset-bottom),20px))}.dense-table{font-size:11px;border-collapse:collapse;width:100%}.dense-table th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:5px 6px;background:#374151;color:#fff;font-weight:700;text-align:left}.dense-table td{padding:5px 6px;border-bottom:1px solid #e5e7eb;vertical-align:middle}.dense-table tr:hover td{background:#f9fafb}.product-name{font-size:11px;color:#111827;font-weight:500;line-height:1.3}.warehouse-highlight{background:#eef2ff!important;border-color:#4f46e5!important;box-shadow:0 0 0 2px rgba(79,70,229,.18)}.warehouse-highlight-label{color:#3730a3!important;font-weight:800!important}#reader{max-height:300px}#reader video{max-height:250px;border-radius:8px;object-fit:cover}#reader__dashboard{padding:2px!important;margin:0!important}#reader__dashboard_section,#reader__dashboard_section_csr{margin:0!important;padding:2px 4px!important;min-height:0!important}#reader__header_message{display:none!important}#reader__scan_region{min-height:0!important;max-height:260px;padding:0!important}#reader__scan_region video{max-height:250px!important;object-fit:cover!important}#reader button,#reader select{font-size:11px!important;padding:4px 7px!important;min-height:30px!important}
+body{background:#eef2f7;color:#0f172a;font-family:"Inter",system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.app-shell{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;position:relative;background:#f8fafc}
+.scan-header{background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #dce3ec;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;position:sticky;top:0;z-index:50;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.scan-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.scan-pill{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:6px 10px;border-radius:9px;font-size:11.5px;font-weight:700;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+main{padding:12px 12px calc(48px + max(env(safe-area-inset-bottom),20px));display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.scan-col-left,.scan-col-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.scan-panel{background:#fff;border:1px solid #dce3ec;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.scan-input{min-height:42px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;transition:border-color .15s,box-shadow .15s}
+.scan-input:focus{outline:none;border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.scan-btn{min-height:42px;border-radius:10px;font-weight:700;transition:transform .1s,background .15s}
+.scan-btn:active{transform:scale(0.98)}
+.dense-table{font-size:11.5px;border-collapse:collapse;width:100%}.dense-table th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:7px 8px;background:#1e293b;color:#fff;font-weight:700;text-align:left;white-space:nowrap}.dense-table td{padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:middle}.dense-table tr:hover td{background:#f8fafc}.product-name{font-size:12px;color:#0f172a;font-weight:600;line-height:1.35}.warehouse-highlight{background:#eef2ff!important;border-color:#4f46e5!important;box-shadow:0 0 0 2px rgba(79,70,229,.18)}.warehouse-highlight-label{color:#3730a3!important;font-weight:800!important}#reader{max-height:300px}#reader video{max-height:250px;border-radius:10px;object-fit:cover}#reader__dashboard{padding:4px!important;margin:0!important}#reader__dashboard_section,#reader__dashboard_section_csr{margin:0!important;padding:2px 4px!important;min-height:0!important}#reader__header_message{display:none!important}#reader__scan_region{min-height:0!important;max-height:260px;padding:0!important}#reader__scan_region video{max-height:250px!important;object-fit:cover!important}#reader button,#reader select{font-size:12px!important;padding:6px 10px!important;min-height:34px!important;border-radius:8px!important}
 
 /* ---- GREEN SUCCESS BLINK (scan feedback) ---- */
-#scanFlash{position:absolute;inset:0;border-radius:8px;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;border:3px solid #22c55e;background:rgba(34,197,94,.30);box-shadow:inset 0 0 45px rgba(34,197,94,.70),0 0 24px rgba(34,197,94,.55)}
+#scanFlash{position:absolute;inset:0;border-radius:10px;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;border:3px solid #22c55e;background:rgba(34,197,94,.30);box-shadow:inset 0 0 45px rgba(34,197,94,.70),0 0 24px rgba(34,197,94,.55)}
 #scanFlash .scan-flash-check{font-size:40px;line-height:1;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.45);transform:scale(.6);opacity:0}
 #scanFlash.flash{animation:scanFlashFade .85s ease-out 1}
 #scanFlash.flash .scan-flash-check{animation:scanFlashPop .85s ease-out 1}
@@ -20,41 +32,55 @@ body{background:#f0f2f5;font-family:system-ui,-apple-system,BlinkMacSystemFont,'
 .scan-card-success{animation:scanCardPulse .85s ease-out 1}
 @keyframes scanCardPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.0)}20%{box-shadow:0 0 0 4px rgba(34,197,94,.55)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 
-@media(min-width:1024px){body{padding:24px}.app-shell{max-width:1280px}header{border-radius:20px 20px 0 0;overflow:hidden}main{padding:16px 20px calc(112px + max(env(safe-area-inset-bottom),20px))}.dense-table{font-size:12px}.dense-table th,.dense-table td{padding:7px 8px}}
+@media(min-width:760px){.app-shell{max-width:960px}.scan-header{flex-direction:row;align-items:center;justify-content:space-between;padding:12px 18px}}
+@media(min-width:1024px){body{padding:20px 24px}.app-shell{max-width:1320px;min-height:calc(100vh - 40px);border:1px solid #dce3ec;border-radius:18px;overflow:hidden;box-shadow:0 12px 36px rgba(15,23,42,.08)}.scan-header{padding:12px 22px}main{padding:18px 22px 28px;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:18px}.scan-col-right{position:sticky;top:76px}.dense-table{font-size:12px}.dense-table th,.dense-table td{padding:7px 10px}}
 </style>
 </head>
 <body>
-<div class="app-shell border-x border-gray-200 bg-white shadow-xl">
-<header class="bg-white text-gray-800 border-b border-gray-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-50 shadow-sm">
- <div class="flex items-center gap-2 min-w-0"><a href="index.html" class="p-1 text-gray-500 hover:text-blue-700 flex items-center gap-1 text-xs font-semibold" aria-label="Home"><span aria-hidden="true">⌂</span><span>Home</span></a><h1 class="text-sm font-bold ml-1 whitespace-nowrap">Stock Inspector</h1></div>
- <label class="flex items-center gap-1 text-[9px] text-gray-600 shrink-0" for="defaultWarehouse"><span>Default</span><select id="defaultWarehouse" class="max-w-[125px] rounded bg-gray-50 border border-gray-300 px-1.5 py-1 text-[10px] text-gray-800" aria-label="Default warehouse"></select></label>
- <div class="w-full flex items-center justify-between gap-2">
-  <div id="syncBadge" role="status" aria-live="polite" class="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-full font-mono">Checking stock…</div>
-  <div class="flex items-center gap-1.5">
-   <a href="stockverification.html" class="px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-semibold">Verify</a>
-   <button id="syncStockButton" onclick="syncPhysicalStock(true)" class="px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-semibold">Sync Stock</button>
+<div class="app-shell">
+<header class="scan-header">
+ <div class="scan-header-row">
+  <div class="flex items-center gap-2 min-w-0">
+   <a href="index.html" class="scan-pill bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200" aria-label="Home"><span aria-hidden="true">⌂</span><span>Home</span></a>
+   <h1 class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap">Stock Inspector</h1>
+  </div>
+  <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 shrink-0" for="defaultWarehouse">
+   <span>Default</span>
+   <select id="defaultWarehouse" class="max-w-[145px] rounded-lg bg-slate-50 border border-slate-300 px-2 py-1.5 text-[11px] text-slate-800" aria-label="Default warehouse"></select>
+  </label>
+ </div>
+ <div class="scan-header-row">
+  <div id="syncBadge" role="status" aria-live="polite" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-mono truncate max-w-full">Checking stock…</div>
+  <div class="flex items-center gap-1.5 shrink-0">
+   <a href="stockverification.html" class="scan-pill bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100">📋 Verify</a>
+   <button id="syncStockButton" onclick="syncPhysicalStock(true)" class="scan-pill bg-blue-600 border-blue-600 text-white hover:bg-blue-700">Sync Stock</button>
   </div>
  </div>
 </header>
-<main class="space-y-3">
- <!-- CAMERA / SCANNER -->
- <div id="scanCard" class="bg-gray-100 border border-gray-300 rounded-xl p-1.5 shadow-inner">
-  <div class="relative">
-   <div id="reader" class="w-full bg-black rounded-lg overflow-hidden"></div>
-   <div id="scanFlash" aria-hidden="true"><span class="scan-flash-check">✓</span></div>
+<main>
+ <div class="scan-col-left">
+  <!-- CAMERA / SCANNER -->
+  <div id="scanCard" class="scan-panel bg-slate-100">
+   <div class="relative">
+    <div id="reader" class="w-full bg-slate-900 rounded-xl overflow-hidden"></div>
+    <div id="scanFlash" aria-hidden="true"><span class="scan-flash-check">✓</span></div>
+   </div>
+   <div id="scanStatus" class="text-[10px] text-center text-slate-500 pt-1.5 font-medium">Starting camera…</div>
   </div>
-  <div id="scanStatus" class="text-[9px] text-center text-gray-500 pt-1">Starting camera…</div>
+
+  <section class="scan-panel space-y-2"><label for="codeInput" class="text-[10.5px] font-extrabold uppercase tracking-wider text-indigo-700 block">🏷️ Item Code Search (All Batches)</label><div class="flex gap-2"><input type="text" id="codeInput" placeholder="Enter exact Item Code (e.g. 111.1)…" class="scan-input min-w-0 flex-1 px-3 py-2 text-xs font-mono"><button onclick="searchByCodeManual()" class="scan-btn px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs shrink-0">Inspect</button></div></section>
+  <section class="scan-panel space-y-2"><label for="fieldSearchInput" class="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-700 block">🔍 Description Search (Order-Independent)</label><div class="flex gap-2"><input type="text" id="fieldSearchInput" placeholder="e.g. cable c to c or apple c to c" class="scan-input min-w-0 flex-1 px-3 py-2 text-xs"><button onclick="searchByFieldsManual()" class="scan-btn px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs shrink-0">Search</button></div></section>
+  <div id="candidateListCard" class="hidden scan-panel space-y-2"><div class="flex justify-between items-center border-b border-slate-200 pb-2"><span id="candidateCount" class="text-xs font-bold text-slate-800">Matching Products</span><span class="text-[10px] text-slate-500">Tap to inspect</span></div><div id="candidateItemsContainer" class="max-h-72 overflow-y-auto space-y-1.5"></div></div>
  </div>
 
- <section class="bg-white border border-gray-200 rounded-xl p-3 space-y-2 shadow-sm"><label for="codeInput" class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block">🏷️ Item Code Search (All Batches)</label><div class="flex gap-2"><input type="text" id="codeInput" placeholder="Enter exact Item Code (e.g. 111.1)…" class="min-w-0 flex-1 px-3 py-2 text-xs bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-600 font-mono"><button onclick="searchByCodeManual()" class="px-3 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg shrink-0">Inspect Code</button></div></section>
- <section class="bg-white border border-gray-200 rounded-xl p-3 space-y-2 shadow-sm"><label for="fieldSearchInput" class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">🔍 Description Search (Order-Independent)</label><div class="flex gap-2"><input type="text" id="fieldSearchInput" placeholder="e.g. cable c to c or apple c to c" class="min-w-0 flex-1 px-3 py-2 text-xs bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-emerald-600"><button onclick="searchByFieldsManual()" class="px-3 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg shrink-0">Search</button></div></section>
- <div id="candidateListCard" class="hidden bg-white border border-gray-200 rounded-xl p-3 space-y-2 shadow-md"><div class="flex justify-between items-center border-b pb-2"><span id="candidateCount" class="text-[11px] font-bold">Matching Products</span><span class="text-[9px] text-gray-500">Tap to inspect</span></div><div id="candidateItemsContainer" class="max-h-56 overflow-y-auto space-y-1.5"></div></div>
- <section id="resultCard" class="hidden bg-white border border-gray-200 rounded-xl p-3.5 shadow-md space-y-3"><div class="border-b pb-2"><div class="flex justify-between gap-2"><span id="resCategory" class="text-[10px] font-bold text-indigo-700 uppercase"></span><span id="resMainGroup" class="text-[10px] text-gray-600"></span></div><h2 id="resName" class="product-name text-sm font-bold"></h2><div class="text-[10px] text-gray-600 mt-1 flex flex-wrap gap-2"><span>Code: <b id="resCode"></b></span><span>Supplier: <b id="resSupplier"></b></span><span>Batches: <b id="resBatchCount"></b></span></div></div>
- <div class="grid grid-cols-3 gap-1.5 text-center bg-gray-50 p-2 rounded-lg"><div><span class="text-[9px] text-gray-500 block">AVG RATE</span><b id="resRate" class="text-[11px]"></b></div><div><span class="text-[9px] text-gray-500 block">ALL QTY</span><b id="res4WhQty" class="text-[11px] text-indigo-700"></b></div><div><span class="text-[9px] text-gray-500 block">TOTAL VALUE</span><b id="res4WhVal" class="text-[11px] text-emerald-700"></b></div></div>
- <div><h3 class="text-[10px] font-bold uppercase text-gray-600 mb-1">Warehouse Distribution</h3><div class="grid grid-cols-2 gap-2 text-xs" id="warehouseBreakdownGrid"></div></div>
- <div class="pt-2 border-t"><h3 class="text-[10px] font-bold uppercase text-gray-600 mb-1">Batch Breakdown</h3><div class="overflow-x-auto rounded-lg border"><table class="dense-table"><thead><tr><th>Batch / ID</th><th>Rate</th><th>City Center</th><th>Apple Store JWL</th><th>LMC</th><th>New Road</th><th>Total</th></tr></thead><tbody id="batchTableBody"></tbody></table></div></div></section>
- <div id="notFoundCard" class="hidden bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-xs text-center font-semibold">No matching product found.</div>
- <section class="bg-white border border-gray-200 rounded-xl p-3 space-y-3 shadow-sm"><div class="border-b pb-2 flex justify-between items-center"><h3 class="text-xs font-bold uppercase text-gray-800">📊 Physical Stock Summary</h3><span class="text-[9px] text-gray-500">4 Warehouses</span></div><div class="grid grid-cols-2 gap-2"><div class="bg-gray-50 p-2 rounded-lg border"><span class="text-[9px] text-gray-500 block uppercase">Unique Item Codes</span><b id="statTotalItems">0</b></div><div class="bg-gray-50 p-2 rounded-lg border"><span class="text-[9px] text-gray-500 block uppercase">Aggregate Qty</span><b id="statTotalQty" class="text-indigo-700">0 Pcs</b></div><div class="bg-gray-50 p-2 rounded-lg border col-span-2"><span class="text-[9px] text-gray-500 block uppercase">Total Stock Valuation</span><b id="statTotalValue" class="text-emerald-700">Rs. 0.00</b></div></div><div><span class="text-[10px] font-bold text-gray-600 uppercase block mb-1">Warehouse Distribution</span><div class="grid grid-cols-2 gap-2" id="statWarehouseGrid"></div></div></section>
+ <div class="scan-col-right">
+  <section id="resultCard" class="hidden scan-panel space-y-3"><div class="border-b border-slate-200 pb-2.5"><div class="flex justify-between gap-2"><span id="resCategory" class="text-[10px] font-bold text-indigo-700 uppercase"></span><span id="resMainGroup" class="text-[10px] text-slate-500 font-semibold"></span></div><h2 id="resName" class="product-name text-base font-extrabold mt-0.5"></h2><div class="text-[11px] text-slate-600 mt-1.5 flex flex-wrap gap-x-3 gap-y-1"><span>Code: <b id="resCode" class="font-mono text-slate-900"></b></span><span>Supplier: <b id="resSupplier" class="text-slate-900"></b></span><span>Batches: <b id="resBatchCount" class="text-slate-900"></b></span></div></div>
+  <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 border border-slate-200 p-2.5 rounded-xl"><div><span class="text-[9.5px] font-semibold text-slate-500 block">AVG RATE</span><b id="resRate" class="text-xs text-slate-900"></b></div><div><span class="text-[9.5px] font-semibold text-slate-500 block">ALL QTY</span><b id="res4WhQty" class="text-xs text-indigo-700"></b></div><div><span class="text-[9.5px] font-semibold text-slate-500 block">TOTAL VALUE</span><b id="res4WhVal" class="text-xs text-emerald-700"></b></div></div>
+  <div><h3 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Warehouse Distribution</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="warehouseBreakdownGrid"></div></div>
+  <div class="pt-2.5 border-t border-slate-200"><h3 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Batch Breakdown</h3><div class="overflow-x-auto rounded-xl border border-slate-200"><table class="dense-table"><thead><tr><th>Batch / ID</th><th>Rate</th><th>City Center</th><th>Apple Store JWL</th><th>LMC</th><th>New Road</th><th>Total</th></tr></thead><tbody id="batchTableBody"></tbody></table></div></div></section>
+  <div id="notFoundCard" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs text-center font-semibold">No matching product found.</div>
+  <section class="scan-panel space-y-3"><div class="border-b border-slate-200 pb-2 flex justify-between items-center"><h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">📊 Physical Stock Summary</h3><span class="text-[10px] font-semibold text-slate-500">4 Warehouses</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><span class="text-[9.5px] font-semibold text-slate-500 block uppercase">Unique Item Codes</span><b id="statTotalItems" class="text-sm text-slate-900">0</b></div><div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><span class="text-[9.5px] font-semibold text-slate-500 block uppercase">Aggregate Qty</span><b id="statTotalQty" class="text-sm text-indigo-700">0 Pcs</b></div><div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 col-span-2 sm:col-span-1"><span class="text-[9.5px] font-semibold text-slate-500 block uppercase">Total Stock Valuation</span><b id="statTotalValue" class="text-sm text-emerald-700">Rs. 0.00</b></div></div><div><span class="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider block mb-1.5">Warehouse Distribution</span><div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="statWarehouseGrid"></div></div></section>
+ </div>
 </main></div>
 <script>
 let rawPhysicalProducts=[];

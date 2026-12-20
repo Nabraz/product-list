@@ -60,3 +60,71 @@ exception
   when duplicate_object then null;
 end;
 $$;
+
+-- ==================== SECOND HAND DEVICES ====================
+-- Used by index.html (Second Hand DB tab) — replaces Google Sheet2 completely.
+
+create table if not exists public.second_hand_devices (
+  id uuid primary key default gen_random_uuid(),
+  branch text not null default 'Main Branch',
+  brand text not null default 'iPhone',
+  type text not null default 'iPhone',
+  acquired_date text,
+  product_name text not null,
+  cost_price numeric not null default 0,
+  expected_sales_price numeric not null default 0,
+  imei text,
+  color text,
+  battery_health numeric not null default 0,
+  other_info text,
+  status text not null default 'available',
+  sold_date text,
+  sold_price numeric,
+  sold_details text,
+  created_at timestamptz not null default now()
+);
+
+-- Safe migrations if the table already existed before sold tracking was added.
+alter table public.second_hand_devices add column if not exists status text not null default 'available';
+alter table public.second_hand_devices add column if not exists sold_date text;
+alter table public.second_hand_devices add column if not exists sold_price numeric;
+alter table public.second_hand_devices add column if not exists sold_details text;
+
+alter table public.second_hand_devices enable row level security;
+
+drop policy if exists "second_hand_read" on public.second_hand_devices;
+create policy "second_hand_read"
+  on public.second_hand_devices
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "second_hand_insert" on public.second_hand_devices;
+create policy "second_hand_insert"
+  on public.second_hand_devices
+  for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "second_hand_update" on public.second_hand_devices;
+create policy "second_hand_update"
+  on public.second_hand_devices
+  for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "second_hand_delete" on public.second_hand_devices;
+create policy "second_hand_delete"
+  on public.second_hand_devices
+  for delete
+  to anon, authenticated
+  using (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.second_hand_devices;
+exception
+  when duplicate_object then null;
+end;
+$$;

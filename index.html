@@ -14,46 +14,47 @@
     <link rel="stylesheet" href="style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="physicalStockSync.js"></script>
+    <script src="secondHandCloud.js"></script>
+    <script src="mobilePdfPrint.js"></script>
 </head>
 <body class="text-gray-800" x-data="catalogApp()" x-init="init()" @scroll.window="handleScroll()">
 
 <div class="app-shell">
 
     <!-- App Header -->
-    <header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
-        <div class="flex items-center justify-between px-3 py-2">
-            <div class="flex items-center gap-2">
-            <span class="text-lg" x-text="activeTab === 'secondhand' || activeTab === 'list' ? '📱' : activeTab === 'analytics' ? '📊' : '🧾'"></span>
-                <div>
-                <h1 class="text-sm font-bold text-gray-900 leading-tight" x-text="activeTab === 'secondhand' ? 'Second Hand DB' : activeTab === 'list' ? 'Mobile Stock' : activeTab === 'analytics' ? 'Metrics' : 'Summary'"></h1>
-                    <p class="text-[9px]" :class="stockSyncError ? 'text-red-500' : 'text-gray-400'" :title="stockSyncError" x-text="stockSyncError || (lastSynced ? 'Synced: ' + lastSynced : 'Not synced')"></p>
+    <header class="app-header sticky top-0 z-50">
+        <div class="app-header-inner">
+            <div class="app-brand">
+                <div class="app-brand-icon" x-text="activeTab === 'secondhand' || activeTab === 'list' ? '📱' : activeTab === 'analytics' ? '📊' : '🧾'"></div>
+                <div class="min-w-0">
+                    <h1 class="app-brand-title" x-text="activeTab === 'secondhand' ? 'Second Hand DB' : activeTab === 'list' ? 'Mobile Stock' : activeTab === 'analytics' ? 'Metrics' : 'Summary'"></h1>
+                    <p class="app-sync-text" :class="stockSyncError ? 'is-error' : ''" :title="stockSyncError" x-text="stockSyncError || (lastSynced ? 'Synced: ' + lastSynced : 'Not synced')"></p>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5">
-                <a href="DocumentGenerator.html" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-semibold">
-                    <span>📝</span>
+            <div class="app-actions">
+                <a href="DocumentGenerator.html" class="app-pill is-indigo">
+                    <span aria-hidden="true">📝</span>
                     <span>Docs</span>
                 </a>
-
-                <a href="stockverification.html" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-semibold">
-                    <span>📋</span>
+                <a href="stockverification.html" class="app-pill is-emerald">
+                    <span aria-hidden="true">📋</span>
                     <span>Verify</span>
                 </a>
-
-                <a href="productscan.html" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-semibold">
-                    <span>📷</span>
+                <a href="productscan.html" class="app-pill is-indigo">
+                    <span aria-hidden="true">📷</span>
                     <span>Scan</span>
                 </a>
-
-                <button @click="toggleAllPrices()" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-100 text-gray-600 text-[10px] font-semibold">
+                <button type="button" @click="toggleAllPrices()" class="app-pill is-neutral">
                     <span x-text="showAllPrices ? '🙈' : '👁️'"></span>
                     <span x-text="showAllPrices ? 'Hide' : 'Prices'"></span>
                 </button>
-                <button @click="fetchData()" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-semibold">
+                <button type="button" @click="fetchData()" class="app-pill is-primary">
                     <span x-show="loading" class="animate-spin inline-block">⟳</span>
                     <span x-show="!loading">⭳</span>
-                    <span x-text="loading ? 'Loading...' : 'Sync'"></span>
+                    <span x-text="loading ? 'Syncing…' : 'Sync'"></span>
                 </button>
             </div>
         </div>
@@ -117,28 +118,39 @@
             <!-- Summary chips -->
             <div class="summary-grid flex gap-2 px-3 py-2 bg-white border-b border-gray-100">
                 <div class="flex-1 text-center py-1 rounded-lg bg-indigo-50">
-                    <p class="text-[9px] text-gray-400 font-semibold uppercase">Devices</p>
-                    <p class="text-sm font-bold text-indigo-700" x-text="secondHandProducts.length"></p>
+                    <p class="text-[9px] text-gray-400 font-semibold uppercase" x-text="shStatusFilter === 'sold' ? 'Sold' : shStatusFilter === 'all' ? 'Total Devices' : 'Available'"></p>
+                    <p class="text-sm font-bold text-indigo-700" x-text="filteredSecondHand.length"></p>
                 </div>
                 <div class="flex-1 text-center py-1 rounded-lg bg-orange-50">
                     <p class="text-[9px] text-gray-400 font-semibold uppercase">Total Cost</p>
-                    <p class="text-sm font-bold text-orange-600" x-text="formatCurrency(secondHandProducts.reduce((s, p) => s + parseFloat(p.costPrice || 0), 0))"></p>
+                    <p class="text-sm font-bold text-orange-600" x-text="formatCurrency(filteredSecondHand.reduce((s, p) => s + parseFloat(p.costPrice || 0), 0))"></p>
                 </div>
                 <div class="flex-1 text-center py-1 rounded-lg bg-green-50">
-                    <p class="text-[9px] text-gray-400 font-semibold uppercase">Exp. Sales</p>
-                    <p class="text-sm font-bold text-green-600" x-text="formatCurrency(secondHandProducts.reduce((s, p) => s + parseFloat(p.expectedSalesPrice || 0), 0))"></p>
+                    <p class="text-[9px] text-gray-400 font-semibold uppercase" x-text="shStatusFilter === 'sold' ? 'Sold Total' : 'Exp. Sales'"></p>
+                    <p class="text-sm font-bold text-green-600" x-text="formatCurrency(filteredSecondHand.reduce((s, p) => s + parseFloat((p.status === 'sold' && p.soldPrice !== null ? p.soldPrice : p.expectedSalesPrice) || 0), 0))"></p>
                 </div>
             </div>
 
+            <!-- Status filter bar (Available / Sold / All) -->
+            <div class="px-2 py-1.5 bg-white border-b border-gray-100 flex items-center justify-between gap-1.5 flex-wrap">
+                <div class="flex rounded-lg overflow-hidden border border-gray-200 min-w-0">
+                    <button type="button" @click="shStatusFilter = 'available'" :class="shStatusFilter === 'available' ? 'bg-blue-600 text-white' : 'bg-gray-50 text-gray-600'" class="px-2.5 sm:px-3 py-1 text-[10px] sm:text-[10.5px] font-bold transition-colors whitespace-nowrap" x-text="'Available (' + shAvailableCount + ')'"></button>
+                    <button type="button" @click="shStatusFilter = 'sold'" :class="shStatusFilter === 'sold' ? 'bg-emerald-600 text-white' : 'bg-gray-50 text-gray-600'" class="px-2.5 sm:px-3 py-1 text-[10px] sm:text-[10.5px] font-bold transition-colors border-l border-gray-200 whitespace-nowrap" x-text="'Sold (' + shSoldCount + ')'"></button>
+                    <button type="button" @click="shStatusFilter = 'all'" :class="shStatusFilter === 'all' ? 'bg-gray-800 text-white' : 'bg-gray-50 text-gray-600'" class="px-2.5 sm:px-3 py-1 text-[10px] sm:text-[10.5px] font-bold transition-colors border-l border-gray-200 whitespace-nowrap" x-text="'All (' + secondHandProducts.length + ')'"></button>
+                </div>
+                <button type="button" @click="openAddSecondHand()" class="px-2.5 sm:px-3 py-1.5 text-[10.5px] sm:text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shrink-0 shadow-sm whitespace-nowrap">+ Add Device</button>
+            </div>
+
             <!-- Search & Group-by bar -->
-            <div class="toolbar flex gap-1.5 px-2 py-1.5 bg-white border-b border-gray-100">
-                <input type="text" x-model="shSearchQuery" placeholder="🔍 Search name, type, color…" class="flex-1 min-w-0 px-2 py-1.5 text-[11px] border border-gray-200 rounded-lg bg-gray-50 outline-none focus:border-blue-400">
+            <div class="toolbar flex gap-1.5 px-2 py-1.5 bg-white border-b border-gray-100 items-center">
+                <input type="text" x-model="shSearchQuery" placeholder="🔍 Search name, type, color, sale details…" class="flex-1 min-w-0 px-2 py-1.5 text-[11px] border border-gray-200 rounded-lg bg-gray-50 outline-none focus:border-blue-400">
                 <div class="flex rounded-lg overflow-hidden border border-gray-200 shrink-0">
                     <button @click="shGroupBy = 'branch'" :class="shGroupBy === 'branch' ? 'bg-gray-700 text-white' : 'bg-gray-50 text-gray-600'" class="px-2 py-1 text-[10px] font-semibold transition-colors">Branch</button>
                     <button @click="shGroupBy = 'type'" :class="shGroupBy === 'type' ? 'bg-gray-700 text-white' : 'bg-gray-50 text-gray-600'" class="px-2 py-1 text-[10px] font-semibold transition-colors border-l border-gray-200">Type</button>
                 </div>
                 <button x-show="shSearchQuery" @click="shSearchQuery = ''" class="px-2 py-1 text-[10px] bg-gray-200 rounded-lg font-semibold text-gray-600">✕</button>
             </div>
+            <div x-show="shError" class="px-3 py-2 bg-red-50 border-b border-red-200 text-red-700 text-[11px] font-semibold" x-text="shError"></div>
             <div class="toolbar flex gap-1.5 px-2 py-1.5 bg-white border-b border-gray-100 items-center">
                 <div class="flex rounded-lg overflow-hidden border border-gray-200 shrink-0">
                     <button @click="shFilterBy = 'branch'; shFilterValue = ''" :class="shFilterBy === 'branch' ? 'bg-gray-700 text-white' : 'bg-gray-50 text-gray-600'" class="px-2 py-1 text-[10px] font-semibold transition-colors">Branch Filter</button>
@@ -181,11 +193,14 @@
                                                 <div x-show="item.age !== undefined && item.age !== ''" class="text-[9px] text-red-600 bg-red-50 inline-block px-1 rounded mt-0.5 font-bold border border-red-100" x-text="item.age + 'd ago'"></div>
                                             </td>
                                             <td>
-                                                <div class="sh-device-name" x-text="item.productName || '-'"></div>
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="sh-device-name" x-text="item.productName || '-'"></span>
+                                                    <span x-show="item.status === 'sold'" class="text-[9px] font-extrabold uppercase bg-emerald-100 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded">SOLD</span>
+                                                </div>
                                             </td>
                                             <td class="text-[11px] font-mono text-black font-bold whitespace-nowrap" style="width:130px; padding-left:10px" x-text="item.imei || '-'"></td>
                                             <td class="text-right">
-                                                <span class="text-blue-600 font-bold text-[12px] whitespace-nowrap" x-text="formatCurrency(item.expectedSalesPrice)"></span>
+                                                <span class="font-bold text-[12px] whitespace-nowrap" :class="item.status === 'sold' ? 'text-emerald-700' : 'text-blue-600'" x-text="formatCurrency(item.status === 'sold' && item.soldPrice !== null ? item.soldPrice : item.expectedSalesPrice)"></span>
                                             </td>
                                         </tr>
                                         <!-- Row 2: other info + cost price -->
@@ -210,6 +225,19 @@
                                                                   x-text="item.costPrice > 0 ? (((item.expectedSalesPrice - item.costPrice) >= 0 ? '+' : '') + ((item.expectedSalesPrice - item.costPrice) / item.costPrice * 100).toFixed(1) + '%') : '-'"></span>
                                                         </span>
                                                     </template>
+                                                    <template x-if="item.status === 'sold'">
+                                                        <span class="text-emerald-700 font-semibold">
+                                                            <span>Sold:</span> <span x-text="item.soldDate || '-'"></span>
+                                                            <template x-if="item.soldDetails">
+                                                                <span x-text="' · ' + item.soldDetails"></span>
+                                                            </template>
+                                                        </span>
+                                                    </template>
+                                                    <span class="ml-auto flex items-center gap-1.5">
+                                                        <button x-show="item.status !== 'sold'" type="button" @click="openMarkSold(item)" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-[10px]">Mark Sold</button>
+                                                        <button x-show="item.status === 'sold'" type="button" @click="restoreSecondHandDevice(item)" :disabled="shDeletingId === item.id" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold text-[10px] disabled:opacity-50">Restore</button>
+                                                        <button type="button" @click="deleteSecondHandDevice(item)" :disabled="shDeletingId === item.id" class="px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-[10px] disabled:opacity-50" x-text="shDeletingId === item.id ? 'Working…' : 'Delete'"></button>
+                                                    </span>
                                                 </div>
                                             </td>
                                         </tr>
@@ -220,6 +248,122 @@
                 </template>
             </div>
             <div x-show="groupedSecondHand.length === 0" class="bg-white p-10 text-center text-gray-400 font-semibold text-xs">No devices found.</div>
+
+            <!-- Add Second Hand Device Modal -->
+            <div x-show="shModalOpen" x-cloak @click.self="closeAddSecondHand()" @keydown.escape.window="closeAddSecondHand()" class="fixed inset-0 z-[100] bg-slate-900/55 flex items-end sm:items-center justify-center p-0 sm:p-4">
+                <form @submit.prevent="saveSecondHandDevice()" class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+                        <h3 class="text-sm font-extrabold text-slate-900">Add Second Hand Device</h3>
+                        <button type="button" @click="closeAddSecondHand()" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-200 text-lg leading-none">×</button>
+                    </div>
+                    <div class="p-4 overflow-y-auto space-y-3 text-xs">
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Product Name *</label>
+                            <input type="text" required x-model="shForm.productName" placeholder="e.g. iPhone 15 Pro 256GB" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Branch</label>
+                                <input type="text" list="sh-branch-list" x-model="shForm.branch" placeholder="Main Branch" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                                <datalist id="sh-branch-list">
+                                    <option value="Apple Store JWL"></option>
+                                    <option value="LMC"></option>
+                                    <option value="City Center"></option>
+                                    <option value="New Road"></option>
+                                    <option value="Main Branch"></option>
+                                </datalist>
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Acquired Date</label>
+                                <input type="date" x-model="shForm.acquiredDate" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Brand</label>
+                                <input type="text" x-model="shForm.brand" placeholder="iPhone" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Type</label>
+                                <input type="text" list="sh-type-list" x-model="shForm.type" placeholder="iPhone" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                                <datalist id="sh-type-list">
+                                    <option value="iPhone"></option>
+                                    <option value="Android"></option>
+                                    <option value="iPad"></option>
+                                    <option value="MacBook"></option>
+                                    <option value="Watch"></option>
+                                </datalist>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">IMEI</label>
+                                <input type="text" x-model="shForm.imei" placeholder="35xxxxxxxxxxxxx" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Color</label>
+                                <input type="text" x-model="shForm.color" placeholder="Black Titanium" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Cost (Rs.)</label>
+                                <input type="number" step="any" min="0" x-model="shForm.costPrice" placeholder="0" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Sale (Rs.)</label>
+                                <input type="number" step="any" min="0" x-model="shForm.expectedSalesPrice" placeholder="0" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">BH (%)</label>
+                                <input type="number" step="1" min="0" max="100" x-model="shForm.batteryHealth" placeholder="95" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Other Info</label>
+                            <textarea rows="2" x-model="shForm.otherInfo" placeholder="Box, charger, condition notes…" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50"></textarea>
+                        </div>
+                    </div>
+                    <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+                        <button type="button" @click="closeAddSecondHand()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-xs">Cancel</button>
+                        <button type="submit" :disabled="shSaving" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs disabled:opacity-60" x-text="shSaving ? 'Saving…' : 'Save Device'"></button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Mark Device as Sold Modal -->
+            <div x-show="shSoldModalOpen" x-cloak @click.self="closeMarkSold()" @keydown.escape.window="closeMarkSold()" class="fixed inset-0 z-[100] bg-slate-900/55 flex items-end sm:items-center justify-center p-0 sm:p-4">
+                <form @submit.prevent="saveMarkSold()" class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-emerald-50">
+                        <h3 class="text-sm font-extrabold text-emerald-900">Mark Device as Sold</h3>
+                        <button type="button" @click="closeMarkSold()" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-emerald-100 text-lg leading-none">×</button>
+                    </div>
+                    <div class="p-4 space-y-3 text-xs">
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                            <p class="font-extrabold text-slate-900" x-text="shSoldTarget ? shSoldTarget.productName : ''"></p>
+                            <p class="text-[10.5px] text-slate-500 font-mono" x-text="shSoldTarget ? ('IMEI: ' + (shSoldTarget.imei || '-') + ' · Branch: ' + (shSoldTarget.branch || '-')) : ''"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Sold Date *</label>
+                                <input type="date" required x-model="shSoldForm.soldDate" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Sold Price (Rs.) *</label>
+                                <input type="number" step="any" min="0" required x-model="shSoldForm.soldPrice" placeholder="0" class="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Sold Details / Customer Notes</label>
+                            <textarea rows="3" x-model="shSoldForm.soldDetails" placeholder="Customer name, phone number, payment mode, warranty note…" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50"></textarea>
+                        </div>
+                    </div>
+                    <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+                        <button type="button" @click="closeMarkSold()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-xs">Cancel</button>
+                        <button type="submit" :disabled="shSoldSaving" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs disabled:opacity-60" x-text="shSoldSaving ? 'Saving…' : 'Confirm Sold'"></button>
+                    </div>
+                </form>
+            </div>
         </div>
 
         <!-- ================= TAB 4: SUMMARY ================= -->

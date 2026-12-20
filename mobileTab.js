@@ -686,20 +686,37 @@ function installMobileTab() {
       renderMobileStockReport(app);
     });
   });
-  panel.querySelector('#mobile-stock-print').addEventListener('click', () => {
-    document.body.classList.add('mobile-stock-printing');
-    applyMobileReportScale();
-    const cleanup = () => {
-      document.body.classList.remove('mobile-stock-printing');
+  panel.querySelector('#mobile-stock-print').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const reportEl = panel.querySelector('#mobile-stock-report-print');
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const filename = `mobile-stock-report-${dateStamp}.pdf`;
+    const desktopPrint = () => {
+      document.body.classList.add('mobile-stock-printing');
       applyMobileReportScale();
+      const cleanup = () => {
+        document.body.classList.remove('mobile-stock-printing');
+        applyMobileReportScale();
+      };
+      window.addEventListener('afterprint', cleanup, { once: true });
+      try {
+        window.print();
+      } catch (error) {
+        cleanup();
+        window.removeEventListener('afterprint', cleanup);
+        console.error('Unable to print the mobile stock report:', error);
+      }
     };
-    window.addEventListener('afterprint', cleanup, { once: true });
-    try {
-      window.print();
-    } catch (error) {
-      cleanup();
-      window.removeEventListener('afterprint', cleanup);
-      console.error('Unable to print the mobile stock report:', error);
+    if (window.MobilePdfPrint) {
+      window.MobilePdfPrint.printA4Pages({
+        sourceEl: reportEl,
+        pageSelector: '.mobile-report-page',
+        filename,
+        desktopPrint,
+        button
+      });
+    } else {
+      desktopPrint();
     }
   });
   window.addEventListener('resize', applyMobileReportScale);
