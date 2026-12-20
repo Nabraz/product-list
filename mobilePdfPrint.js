@@ -79,28 +79,6 @@
       zoom: '1',
       transform: 'none'
     });
-
-    const cloneWrap = document.createElement('div');
-    cloneWrap.style.width = '210mm';
-    cloneWrap.style.display = 'block';
-    cloneWrap.style.margin = '0';
-    cloneWrap.style.padding = '0';
-    pages.forEach((pg, idx) => {
-      const copy = pg.cloneNode(true);
-      copy.style.margin = '0';
-      copy.style.boxShadow = 'none';
-      copy.style.zoom = '1';
-      copy.style.transform = 'none';
-      if (idx < pages.length - 1) {
-        copy.style.pageBreakAfter = 'always';
-        copy.style.breakAfter = 'page';
-      } else {
-        copy.style.pageBreakAfter = 'auto';
-        copy.style.breakAfter = 'auto';
-      }
-      cloneWrap.appendChild(copy);
-    });
-    host.appendChild(cloneWrap);
     document.body.appendChild(host);
 
     if (button) button.disabled = true;
@@ -111,24 +89,66 @@
         document.fonts && document.fonts.ready,
         new Promise(resolve => setTimeout(resolve, 1500))
       ]);
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise(resolve => setTimeout(resolve, 100));
 
-      const pdf = await global.html2pdf()
-        .set({
+      // Render each A4 sheet individually into its own canvas and place it at exact
+      // A4 coordinates (0, 0, 210, 297mm). This eliminates iOS Safari subpixel overflow
+      // that creates blank even pages (2, 4, ...) and keeps canvas size safely below
+      // Safari's maximum canvas memory limit on multi-page reports.
+      let pdf = null;
+      const baseCanvasOpts = {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 794
+      };
+
+      for (let idx = 0; idx < pages.length; idx++) {
+        showToast(`Preparing PDF… (${idx + 1}/${pages.length})`);
+        const copy = pages[idx].cloneNode(true);
+        Object.assign(copy.style, {
+          margin: '0',
+          boxShadow: 'none',
+          zoom: '1',
+          transform: 'none',
+          pageBreakAfter: 'auto',
+          breakAfter: 'auto',
+          pageBreakBefore: 'auto',
+          breakBefore: 'auto',
+          width: '210mm',
+          height: '297mm',
+          overflow: 'hidden'
+        });
+        host.replaceChildren(copy);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const worker = global.html2pdf().set({
           margin: 0,
           filename,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css'] }
-        })
-        .from(cloneWrap)
-        .toPdf()
-        .get('pdf');
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: baseCanvasOpts,
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(copy);
 
-      // Keep exact page count matching rendered A4 sheets (avoid trailing blank page from subpixel rounding).
-      while (pdf.getNumberOfPages() > pages.length) {
-        pdf.deletePage(pdf.getNumberOfPages());
+        const canvas = await worker.toCanvas().get('canvas');
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+
+        if (!pdf) {
+          if (global.jspdf && typeof global.jspdf.jsPDF === 'function') {
+            pdf = new global.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+          } else {
+            pdf = await worker.toPdf().get('pdf');
+            while (pdf.getNumberOfPages() > 1) {
+              pdf.deletePage(pdf.getNumberOfPages());
+            }
+          }
+        } else {
+          pdf.addPage('a4', 'portrait');
+          pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        }
       }
 
       const blob = pdf.output('blob');
