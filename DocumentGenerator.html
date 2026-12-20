@@ -83,8 +83,39 @@ body.sp .pv{display:block;position:fixed;inset:0;z-index:50;background:#cbd5e1;o
 /* ===== Document (A4) ===== */
 .document{width:210mm;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.12);font-size:13px;color:#111;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc-receipt,.doc-emi{height:297mm}
-.doc-emi,.doc-quotation{padding:12mm 15mm}
-.doc-quotation{height:297mm;break-after:page;page-break-after:always}.doc-quotation:last-child{break-after:auto;page-break-after:auto}#doc .qdoc{display:flex;flex-direction:column;gap:14px}.qdoc .document{margin:0}.pgn{font-size:11px;color:#475569;text-align:right;margin-top:6px}.cf td{font-weight:600;background:#f8fafc}.qm{display:flex;gap:16px;font-size:12px;color:#334155;margin:2px 0 8px;flex-wrap:wrap}.fg select{width:100%;min-height:46px;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;font:16px Inter,sans-serif}.fg.ck label{display:flex;gap:8px;align-items:center}.fg.ck input{width:auto;min-height:0}.pt{font-size:13px}.pt th,.pt td{padding:9px 6px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.pt tr.k{cursor:pointer}.pt tr.k:hover{background:#eff6ff}.pt-s{font-size:11px}
+.doc-emi,.doc-quotation{padding:11mm 13mm;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:#0f172a}
+.doc-quotation{height:297mm;break-after:page;page-break-after:always}.doc-quotation:last-child{break-after:auto;page-break-after:auto}#doc .qdoc{display:flex;flex-direction:column;gap:14px}.qdoc .document{margin:0}.pgn{font-size:10px;color:#64748b;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:8px}.cf td{font-weight:700;background:#eef2f6!important;color:#1b365d;border-top:1px solid #cbd5e1!important;border-bottom:1px solid #cbd5e1!important}.qm{display:flex;gap:18px;font-size:11.5px;color:#1b365d;background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #1b365d;border-radius:5px;padding:7px 12px;margin:4px 0 8px;flex-wrap:wrap}.fg select{width:100%;min-height:46px;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb;font:16px Inter,sans-serif}.fg.ck label{display:flex;gap:8px;align-items:center}.fg.ck input{width:auto;min-height:0}.pt{font-size:13px}.pt th,.pt td{padding:9px 6px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}.pt tr.k{cursor:pointer}.pt tr.k:hover{background:#eff6ff}.pt-s{font-size:11px}
+
+/* ===== Modern Quotation & EMI Components ===== */
+.mhd{display:flex;justify-content:space-between;align-items:stretch;gap:14px;padding-bottom:10px;margin-bottom:10px;border-bottom:2.5px solid #1b365d}
+.mhd-brand{border-left:5px solid #1b365d;padding-left:12px;display:flex;flex-direction:column;justify-content:center}
+.mhd-co{font-size:18px;font-weight:800;color:#1b365d;letter-spacing:-.01em;line-height:1.1}
+.mhd-sub-co{font-size:11.5px;font-weight:700;color:#334155;margin-top:2px}
+.mhd-info{font-size:10.5px;color:#64748b;margin-top:3px;line-height:1.35}
+.mhd-right{text-align:right;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;flex-shrink:0}
+.mhd-badge{background:#1b365d;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:1.2px;padding:4px 12px;border-radius:4px;text-transform:uppercase}
+.mhd-meta{font-size:10.5px;color:#334155;line-height:1.45;margin-top:4px}
+.mhd-meta b{color:#0f172a}
+.mhd-pan{display:inline-block;margin-top:3px;font-size:9.5px;font-weight:700;color:#1b365d;background:#e6eef7;border:1px solid #cbd5e1;padding:2px 8px;border-radius:4px;letter-spacing:.3px}
+.m-cust{display:grid;grid-template-columns:1.25fr 1fr;gap:8px 18px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1b365d;border-radius:6px;padding:10px 14px;margin-bottom:10px}
+.m-cf{min-width:0}
+.m-cl{font-size:8.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#1b365d;margin-bottom:1px}
+.m-cv{font-size:12px;font-weight:600;color:#0f172a;word-break:break-word;line-height:1.3}
+.m-words{background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:7px 12px;font-size:11.5px;color:#1e3a8a;margin-top:8px}
+.m-words b{text-transform:uppercase;font-size:9.5px;letter-spacing:.45px;margin-right:4px}
+.m-bottom{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:end;margin-top:auto;padding-top:10px}
+.m-notes{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:9px 12px;font-size:10.5px;color:#334155;line-height:1.55}
+.m-notes-t{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#1b365d;margin-bottom:3px}
+.m-sig{text-align:center;padding-left:20px}
+.m-sig-line{border-top:1.5px solid #334155;margin:30px auto 5px;width:200px}
+.m-sig-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#64748b}
+.m-sig-name{font-size:12.5px;font-weight:800;color:#0f172a;margin-top:1px}
+.m-prod-grid{display:grid;grid-template-columns:1.5fr .75fr 1.15fr;gap:10px;margin:10px 0 12px}
+.m-prod-card{background:#f8fafc;border:1px solid #cbd5e1;border-top:3px solid #1b365d;border-radius:6px;padding:10px 12px}
+.m-prod-k{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#64748b;margin-bottom:3px}
+.m-prod-v{font-size:13px;font-weight:800;color:#0f172a;word-break:break-word}
+.m-prod-v.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.m-emi-banner{background:#1b365d;color:#fff;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;padding:6px 14px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between}
 .half{height:148.5mm;padding:9mm 14mm;display:flex;flex-direction:column;overflow:hidden}
 .half .meta{padding:8px 13px;margin-bottom:8px;gap:6px 18px}
 .half .sl{margin:16px 0 4px}
@@ -108,15 +139,21 @@ hr{border:0;border-top:1px solid #000;margin:8px 0 6px}
 .sb{text-align:center;min-width:200px}.sl{border-top:1px solid #000;margin:22px 0 5px}
 .sgl{font-size:12.5px;font-weight:600}.sn{font-size:13px;font-weight:700;margin-top:2px}.sm{font-size:11px;margin-top:5px}
 table{width:100%;border-collapse:collapse}
-.qt{margin:12px 0}.qt th,.qt td{border:1px solid #000;padding:6px 10px;font-size:13px;vertical-align:top}
-.qt th{background:#eff6ff;color:#1e3a8a;text-align:left;border-bottom:2px solid #64748b}
-.qt tbody td{border-top:0;border-bottom:0}
+.qt{margin:8px 0 0;border:1px solid #1b365d;border-radius:4px;overflow:hidden}.qt th,.qt td{border-left:0.6px solid #e2e8f0;border-right:0.6px solid #e2e8f0;padding:6px 10px;font-size:12px;vertical-align:top}
+.qt th{background:#1b365d;color:#ffffff;text-align:left;font-size:10px;font-weight:700;letter-spacing:.45px;text-transform:uppercase;padding:7px 10px;border-color:#1b365d}
+.qt tbody td{border-top:0;border-bottom:0.5px solid #f1f5f9}
+.qt tbody tr:nth-child(even):not(.cf) td{background:#f8fafc}
+.qt tfoot td{background:#1b365d;color:#ffffff;font-weight:800;font-size:12.5px;padding:8px 10px;border:0;letter-spacing:.3px}
 .qt tr{break-inside:avoid}.qt thead{display:table-header-group}
-.c{text-align:center;width:50px}.rt{text-align:right}
-.emi{margin:12px 0 16px}.emi th,.emi td{border:1px solid #000;padding:10px;font-size:13.5px}
-.emi th{background:#eff6ff;color:#1e3a8a;text-align:left}.emi tbody tr:nth-child(even) td{background:#f8fafc}
-.emi td:first-child{font-weight:600;width:40%}
-.greet{font-size:13px;line-height:1.6;margin:4px 0 12px}
+.c{text-align:center;width:46px}.rt{text-align:right;font-variant-numeric:tabular-nums}
+.emi{margin:0;border:1px solid #1b365d;border-top:0}.emi th,.emi td{border-bottom:0.75px solid #e2e8f0;padding:10px 14px;font-size:12.5px}
+.emi tbody tr:nth-child(even) td{background:#f8fafc}
+.emi td:first-child{font-weight:600;color:#334155;width:52%}
+.emi td:last-child{text-align:right;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums}
+.emi tr.emi-disc td:last-child{color:#059669}
+.emi tr.emi-total td{background:#e6eef7!important;color:#1b365d!important;font-weight:800;font-size:13px;border-top:1.25px solid #1b365d;border-bottom:1.25px solid #1b365d}
+.emi tr.emi-loan td{background:#1b365d!important;color:#ffffff!important;font-weight:800;font-size:14px;padding:12px 14px;border:0}
+.greet{font-size:12px;line-height:1.55;color:#334155;margin:4px 0 8px}
 .qn{font-size:12px;line-height:1.6;margin-top:10px}.tc{font-size:12.5px;line-height:1.7;margin-top:12px}
 /* ===== Print ===== */
 #printMount{display:none}
@@ -245,33 +282,70 @@ const half=d=>`<div class="half">${head()}<div class="title">Payment Receipt Vou
  <div class="words"><b>Amount in Words:</b> ${words(d.amount)}</div><hr><div class="note">This receipt is computer generated and is valid with authorized signature and stamp.</div>
  ${sig('Received By',d.staff,'<div class="sm">Authorized Signature &amp; Stamps</div>')}</div>`;
 const cust=d=>`<div class="meta">${row('Quotation No',v(d.voucher))}${row('Date',fdate(d.date))}${row('Name',v(d.name))}${row('PAN',v(d.pan))}${row('Contact No',v(d.contact))}${row('Address',v(d.address))}</div>`;
+const modernHead=(badge,d)=>`<div class="mhd">
+ <div class="mhd-brand">
+  <div class="mhd-co">Pranish Apple Store</div>
+  <div class="mhd-sub-co">and Service Centre Pvt. Ltd.</div>
+  <div class="mhd-info">${esc(branch)} &middot; Phone: 9708080830 &middot; Pranishstorejawalakhel@gmail.com</div>
+ </div>
+ <div class="mhd-right">
+  <div class="mhd-badge">${badge}</div>
+  <div class="mhd-meta"><b>No:</b> ${v(d.voucher)}<br><b>Date:</b> ${fdate(d.date)}</div>
+  <div class="mhd-pan">PAN / VAT: 619884275</div>
+ </div>
+</div>`;
+const modernCust=d=>`<div class="m-cust">
+ <div class="m-cf"><div class="m-cl">Prepared For</div><div class="m-cv">${v(d.name)}</div></div>
+ <div class="m-cf"><div class="m-cl">Contact Number</div><div class="m-cv">${v(d.contact)}</div></div>
+ <div class="m-cf"><div class="m-cl">Address</div><div class="m-cv">${v(d.address)}</div></div>
+ <div class="m-cf"><div class="m-cl">Customer PAN / VAT</div><div class="m-cv">${v(d.pan)}</div></div>
+</div>`;
+const modernSig=(lbl,name)=>`<div class="m-sig"><div class="m-sig-line"></div><div class="m-sig-lbl">${lbl}</div><div class="m-sig-name">${v(name)}</div></div>`;
 const lines=i=>String(i.description||'').split('\n').reduce((x,l)=>x+Math.max(1,Math.ceil(l.length/44)),0);
 const rowH=i=>3.6+5.2*(lines(i)||1);
-const capOf=(p,last)=>(p?191:180)-(last?70:9);
+const capOf=(p,last)=>(p?188:174)-(last?66:10);
 function paginate(items){const pages=[[]],sum=a=>a.reduce((x,i)=>x+rowH(i),0);
  items.forEach(it=>{let p=pages.length-1;if(sum(pages[p])+rowH(it)>capOf(p,false)&&pages[p].length){pages.push([]);p++}pages[p].push(it)});
  const p=pages.length-1;if(pages[p].length>1&&sum(pages[p])>capOf(p,true))pages.push([pages[p].pop()]);return pages}
 const TPL={
  receipt:d=>`<div class="document doc-receipt">${half(d)}<div class="cut"><span>✂</span><i></i></div>${half(d)}</div>`,
  quotation(d){const it=d.items||[],tot=itemsTotal(it),pg=paginate(it),n=pg.length;let k=0,run=0;
-  const hd=(first)=>first?`<div class="title">Quotation / Estimate</div>${cust(d)}`:`<div class="title" style="margin-bottom:4px">Quotation / Estimate (continued)</div><div class="qm"><span><b>No:</b> ${v(d.voucher)}</span><span><b>Date:</b> ${fdate(d.date)}</span><span><b>Name:</b> ${v(d.name)}</span></div>`;
+  const subBar=first=>first?modernCust(d):`<div class="qm"><span><b>Quotation No:</b> ${v(d.voucher)}</span><span><b>Date:</b> ${fdate(d.date)}</span><span><b>Customer:</b> ${v(d.name)}</span></div>`;
   const pages=pg.map((rs,pi)=>{const first=!pi,last=pi===n-1,tr=[];let used=0;
    if(!first){tr.push(`<tr class="cf"><td></td><td colspan="3" class="rt">Brought forward</td><td class="rt">${money(run)}/-</td></tr>`);used+=8.8}
-   rs.forEach(x=>{k++;run+=num(x.qty)*num(x.rate);used+=rowH(x);tr.push(`<tr><td class="c">${k}</td><td>${ml(x.description)}</td><td class="c">${num(x.qty)}</td><td class="rt" style="width:95px">${money(x.rate)}</td><td class="rt" style="width:125px">${money(num(x.qty)*num(x.rate))}/-</td></tr>`)});
+   rs.forEach(x=>{k++;run+=num(x.qty)*num(x.rate);used+=rowH(x);tr.push(`<tr><td class="c">${k}</td><td>${ml(x.description)}</td><td class="c">${num(x.qty)}</td><td class="rt" style="width:98px">${money(x.rate)}</td><td class="rt" style="width:122px">${money(num(x.qty)*num(x.rate))}/-</td></tr>`)});
    while(used+8.8<=capOf(pi,last)){tr.push('<tr><td class="c">&nbsp;</td><td></td><td></td><td></td><td></td></tr>');used+=8.8}
    if(!last)tr.push(`<tr class="cf"><td></td><td colspan="3" class="rt">Carried forward</td><td class="rt">${money(run)}/-</td></tr>`);
-   return`<div class="document doc-quotation">${head()}${hd(first)}<table class="qt"><thead><tr><th class="c">S.N.</th><th>Item Description</th><th class="c">Qty</th><th class="rt">Rate</th><th class="rt">Amount</th></tr></thead><tbody>${tr.join('')}</tbody>
-   ${last?`<tfoot><tr><td colspan="4" class="rt" style="font-weight:700;border-top:1px solid #000">TOTAL AMOUNT</td><td class="rt" style="font-weight:700;border-top:1px solid #000">${money(tot)}/-</td></tr></tfoot>`:''}</table>
-   ${last?`<div class="words"><b>Amount in Words:</b> ${words(tot)}</div><div class="qn"><b>Note:</b><br>1. All prices are inclusive of VAT.<br>2. Valid for 1 week and subject to stock availability.</div>${sig('Prepared By',d.staff)}`:'<div style="flex:1"></div>'}
-   <div class="pgn">${last?'':'Continued on next page · '}Page ${pi+1} of ${n}</div></div>`}).join('');
+   return`<div class="document doc-quotation">${modernHead(first?'QUOTATION':'QUOTATION (CONT.)',d)}${subBar(first)}
+   <table class="qt"><thead><tr><th class="c">S.N.</th><th>Item Description</th><th class="c">Qty</th><th class="rt">Rate (Rs.)</th><th class="rt">Amount (Rs.)</th></tr></thead><tbody>${tr.join('')}</tbody>
+   ${last?`<tfoot><tr><td colspan="4" class="rt">TOTAL AMOUNT (INCL. VAT)</td><td class="rt">Rs. ${money(tot)}/-</td></tr></tfoot>`:''}</table>
+   ${last?`<div class="m-words"><b>Amount in Words:</b> ${words(tot)}</div>
+   <div class="m-bottom"><div class="m-notes"><div class="m-notes-t">Terms &amp; Notes</div>1. All prices are inclusive of 13% VAT.<br>2. Valid for 7 days and subject to stock availability.<br>3. Official warranty applies per manufacturer policy.</div>${modernSig('Prepared By',d.staff)}</div>`:'<div style="flex:1"></div>'}
+   <div class="pgn"><span>Pranish Apple Store &middot; ${esc(branch)}</span><span>${last?'Thank you for your business':'Continued on next page'} &middot; Page ${pi+1} of ${n}</span></div></div>`}).join('');
   return`<div class="qdoc">${pages}</div>`},
- emi(d){const c=emiCalc(d),r=(a,b,st)=>`<tr><td>${a}</td><td${st?` style="${st}"`:''}>${b}</td></tr>`;
-  return`<div class="document doc-emi">${head()}<div class="title">Quotation / Estimate</div>${cust(d)}
-  <div class="greet">Dear Sir/Madam,<br>We are pleased to provide the quotation for Samsung Mobile as per the details mentioned below:</div>
-  <table class="emi"><thead><tr><th>Description</th><th>Product Details</th></tr></thead><tbody>
-  ${r('Model Name',v(d.model))}${r('Storage (GB)',v(d.storage))}${r('IMEI Number',v(d.imei))}${r('Cost Price (Rs.)',money(d.cost))}${r('Discount (Rs.)',money(d.discount))}
-  ${r('Total Amount (Rs.)',money(c.total),'font-weight:700')}${r('Down Payment (Rs.)',money(c.dp))}${r('Tenure',d.tenure?esc(d.tenure)+' Months':'—')}${r('Loan Amount (Rs.)',money(c.loan),'font-weight:700')}</tbody></table>
-  <div class="tc">*Terms and Conditions:<br>All rates are inclusive of 13% VAT.<br>Validity: 30 Days<br>Financed By Hulas Finserv Hire Purchase Ltd.</div>${sig('Prepared By',d.staff)}</div>`}
+ emi(d){const c=emiCalc(d),r=(a,b,cls='')=>`<tr${cls?` class="${cls}"`:''}><td>${a}</td><td>${b}</td></tr>`;
+  return`<div class="document doc-emi">${modernHead('EMI QUOTATION',d)}${modernCust(d)}
+  <div class="greet">Dear Sir/Madam,<br>We are pleased to provide the Samsung Mobile EMI financing quotation as detailed below:</div>
+  <div class="m-prod-grid">
+   <div class="m-prod-card"><div class="m-prod-k">Device Model</div><div class="m-prod-v">${v(d.model)}</div></div>
+   <div class="m-prod-card"><div class="m-prod-k">Storage</div><div class="m-prod-v">${d.storage?esc(d.storage)+' GB':'—'}</div></div>
+   <div class="m-prod-card"><div class="m-prod-k">IMEI Number</div><div class="m-prod-v mono">${v(d.imei)}</div></div>
+  </div>
+  <div class="m-emi-banner"><span>Financing Breakdown</span><span>NPR (Inclusive of VAT)</span></div>
+  <table class="emi"><tbody>
+  ${r('Cost Price (Rs.)','Rs. '+money(d.cost))}
+  ${r('Discount (Rs.)',num(d.discount)>0?'− Rs. '+money(d.discount):'Rs. 0.00','emi-disc')}
+  ${r('Net Total Amount (Rs.)','Rs. '+money(c.total),'emi-total')}
+  ${r(`Down Payment (${num(d.dp_pct)}%)`,'Rs. '+money(c.dp))}
+  ${r('Financing Tenure',d.tenure?esc(d.tenure)+' Months':'—')}
+  ${r('Total Loan Amount (Rs.)','Rs. '+money(c.loan),'emi-loan')}
+  </tbody></table>
+  <div class="m-words" style="margin-top:12px"><b>Loan Amount in Words:</b> ${words(c.loan)}</div>
+  <div class="m-bottom">
+   <div class="m-notes"><div class="m-notes-t">Terms &amp; Conditions</div>1. All rates are inclusive of 13% VAT.<br>2. Quotation validity: 30 days from date of issue.<br>3. Financed by <b>Hulas Finserv Hire Purchase Ltd.</b><br>4. Subject to lender approval &amp; required documentation.</div>
+   ${modernSig('Prepared By',d.staff)}
+  </div>
+  <div class="pgn"><span>Pranish Apple Store &middot; ${esc(branch)}</span><span>Samsung EMI Quotation &middot; Page 1 of 1</span></div></div>`}
 };
 
 /* ---------- render ---------- */
