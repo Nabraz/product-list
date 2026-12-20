@@ -656,76 +656,146 @@
   }
 
   /* ==================== EDIT STOCK TAB ==================== */
+  .stock-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .stock-sum-pill {
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 5px 6px;
+    text-align: center;
+    background: #f8fafc;
+  }
+
+  .stock-sum-pill span {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    color: #64748b;
+  }
+
+  .stock-sum-pill b {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stock-sum-pill.is-in { background: #ecfdf5; border-color: #a7f3d0; }
+  .stock-sum-pill.is-in b { color: #047857; }
+  .stock-sum-pill.is-out { background: #fff7ed; border-color: #fed7aa; }
+  .stock-sum-pill.is-out b { color: #c2410c; }
+  .stock-sum-pill.is-cl { background: #eef2ff; border-color: #c7d2fe; }
+  .stock-sum-pill.is-cl b { color: #3730a3; }
+
+  .stock-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
   .stock-entry-wrap {
-    max-height: calc(100vh - 310px);
+    max-height: calc(100vh - 375px);
     overflow-y: auto;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 8px;
     background: #fff;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
   .stock-entry-table {
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .stock-entry-table th {
     position: sticky;
     top: 0;
     background: #f1f5f9;
-    border-bottom: 1px solid #cbd5e1;
-    padding: 5px 3px;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 7px 3px;
     text-align: center;
-    font-size: 10.5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
     color: #334155;
     z-index: 2;
   }
 
   .stock-entry-table th.col-m {
     text-align: left;
-    padding-left: 6px;
-    width: 44%;
+    padding-left: 8px;
+    width: 36%;
   }
 
+  .stock-entry-table th.th-in { background: #ecfdf5; color: #065f46; }
+  .stock-entry-table th.th-out { background: #fff7ed; color: #9a3412; }
+  .stock-entry-table th.th-cl { background: #eef2ff; color: #3730a3; }
+
   .stock-entry-table tr.grp-sep td {
-    background: #1e293b;
+    background: #0f172a;
     color: #fff;
     font-weight: 700;
-    font-size: 10.5px;
-    padding: 4px 6px;
+    font-size: 10px;
+    letter-spacing: 0.45px;
+    padding: 5px 8px;
     text-transform: uppercase;
+  }
+
+  .stock-entry-table tbody tr:not(.grp-sep):nth-child(even) td {
+    background: #f8fafc;
+  }
+
+  .stock-entry-table tbody tr:not(.grp-sep):hover td {
+    background: #eff6ff;
   }
 
   .stock-entry-table td {
     border-bottom: 1px solid #e2e8f0;
-    padding: 3px 2px;
+    padding: 4px 3px;
     vertical-align: middle;
   }
 
   .stock-entry-table td.m-cell {
-    padding-left: 6px;
+    padding-left: 8px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 500;
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 11.5px;
   }
 
   .qty-inp {
     width: 100%;
+    min-height: 32px;
     border: 1px solid #cbd5e1;
-    border-radius: 4px;
-    padding: 3px 2px;
+    border-radius: 6px;
+    padding: 4px 3px;
     text-align: center;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+    color: #0f172a;
     outline: none;
+    transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
   }
 
   .qty-inp:focus {
     border-color: var(--ui-accent);
     background: #eff6ff;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
   }
 
   /* Hide number spinners for cleaner typing */
@@ -736,25 +806,30 @@
   }
 
   .cl-badge {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     font-weight: 800;
-    font-size: 11px;
-    padding: 3px 2px;
-    border-radius: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 2px;
+    border-radius: 6px;
     background: #f1f5f9;
-    color: #0f172a;
-    min-height: 21px;
+    color: #475569;
+    min-height: 32px;
   }
 
   .cl-badge.neg {
     background: #fee2e2;
     color: #b91c1c;
+    border: 1px solid #fca5a5;
   }
 
   .cl-badge.pos {
     background: #dcfce7;
     color: #166534;
+    border: 1px solid #86efac;
   }
 
   /* ==================== RIGHT PREVIEW PANE ==================== */
@@ -1886,14 +1961,56 @@ function setStockField(deptId, itemId, field, rawVal) {
   }
   saveState();
 
-  // Update the live CL badge in the left stock table without losing focus
+  // Update the live CL badge and summary strip without losing focus
   const clEl = document.getElementById("cl_" + itemId);
   if (clEl) {
     const cl = computeClosing(rec);
     clEl.textContent = cl === "" ? "—" : String(cl);
     clEl.className = "cl-badge" + (cl === "" ? "" : (cl < 0 ? " neg" : " pos"));
   }
+  updateStockSummaryStrip(deptId);
   renderPreview();
+}
+
+function updateStockSummaryStrip(deptId) {
+  const sumOpEl = document.getElementById("stock-sum-op");
+  if (!sumOpEl) return;
+  const dept = getActiveDept();
+  if (!dept || dept.id !== deptId) return;
+  const q = stockSearch.trim().toLowerCase();
+  let sumOp = 0, sumIn = 0, sumOut = 0, sumCl = 0;
+  dept.groupIds.forEach(gid => {
+    if (stockFilterGroupId !== "ALL" && stockFilterGroupId !== gid) return;
+    const grp = getGroupById(gid);
+    if (!grp) return;
+    getVisibleItemsForGroup(grp, dept.id).forEach(it => {
+      if (q && !it.model.toLowerCase().includes(q)) return;
+      const rec = getStockRecord(dept.id, it.id);
+      if (hasVal(rec.op)) sumOp += Number(rec.op);
+      if (hasVal(rec.inQty)) sumIn += Number(rec.inQty);
+      if (hasVal(rec.outQty)) sumOut += Number(rec.outQty);
+      const cl = computeClosing(rec);
+      if (cl !== "") sumCl += cl;
+    });
+  });
+  document.getElementById("stock-sum-op").textContent = String(sumOp);
+  document.getElementById("stock-sum-in").textContent = String(sumIn);
+  document.getElementById("stock-sum-out").textContent = String(sumOut);
+  document.getElementById("stock-sum-cl").textContent = String(sumCl);
+}
+
+function handleStockKeyNav(event, field) {
+  if (event.key !== "Enter" && event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const inputs = [...document.querySelectorAll(`.stock-entry-table input[data-field="${field}"]`)];
+  const idx = inputs.indexOf(event.currentTarget);
+  if (idx < 0) return;
+  const nextIdx = event.key === "ArrowUp" ? idx - 1 : idx + 1;
+  const target = inputs[nextIdx];
+  if (target) {
+    target.focus();
+    target.select();
+  }
 }
 
 /* ==================== DEPARTMENT MANAGEMENT ==================== */
@@ -2456,11 +2573,12 @@ function renderStockTabHtml() {
 
   const activeGroups = dept.groupIds
     .map(gid => getGroupById(gid))
-    .filter(g => g && getVisibleItemsForGroup(g).length > 0);
+    .filter(g => g && getVisibleItemsForGroup(g, dept.id).length > 0);
 
   const q = stockSearch.trim().toLowerCase();
   let tableRows = "";
   let shownCount = 0;
+  let sumOp = 0, sumIn = 0, sumOut = 0, sumCl = 0;
 
   activeGroups.forEach(grp => {
     if (stockFilterGroupId !== "ALL" && stockFilterGroupId !== grp.id) return;
@@ -2472,13 +2590,17 @@ function renderStockTabHtml() {
       shownCount++;
       const rec = getStockRecord(dept.id, it.id);
       const cl = computeClosing(rec);
+      if (hasVal(rec.op)) sumOp += Number(rec.op);
+      if (hasVal(rec.inQty)) sumIn += Number(rec.inQty);
+      if (hasVal(rec.outQty)) sumOut += Number(rec.outQty);
+      if (cl !== "") sumCl += cl;
       const clClass = cl === "" ? "" : (cl < 0 ? " neg" : " pos");
       tableRows += `
         <tr>
           <td class="m-cell" title="${escapeHtml(it.model)}">${escapeHtml(it.model || "(Blank Model)")}</td>
-          <td><input class="qty-inp" type="number" value="${escapeHtml(rec.op)}" placeholder="-" oninput="setStockField('${dept.id}','${it.id}','op',this.value)"></td>
-          <td><input class="qty-inp" type="number" value="${escapeHtml(rec.inQty)}" placeholder="-" oninput="setStockField('${dept.id}','${it.id}','inQty',this.value)"></td>
-          <td><input class="qty-inp" type="number" value="${escapeHtml(rec.outQty)}" placeholder="-" oninput="setStockField('${dept.id}','${it.id}','outQty',this.value)"></td>
+          <td><input class="qty-inp" type="number" inputmode="numeric" data-field="op" value="${escapeHtml(rec.op)}" placeholder="-" onfocus="this.select()" onkeydown="handleStockKeyNav(event,'op')" oninput="setStockField('${dept.id}','${it.id}','op',this.value)"></td>
+          <td><input class="qty-inp" type="number" inputmode="numeric" data-field="inQty" value="${escapeHtml(rec.inQty)}" placeholder="-" onfocus="this.select()" onkeydown="handleStockKeyNav(event,'inQty')" oninput="setStockField('${dept.id}','${it.id}','inQty',this.value)"></td>
+          <td><input class="qty-inp" type="number" inputmode="numeric" data-field="outQty" value="${escapeHtml(rec.outQty)}" placeholder="-" onfocus="this.select()" onkeydown="handleStockKeyNav(event,'outQty')" oninput="setStockField('${dept.id}','${it.id}','outQty',this.value)"></td>
           <td><span class="cl-badge${clClass}" id="cl_${it.id}">${cl === "" ? "—" : cl}</span></td>
         </tr>
       `;
@@ -2493,10 +2615,20 @@ function renderStockTabHtml() {
     <div class="ui-card">
       <div class="ui-card-head">
         <span class="ui-card-title">Stock Entry — ${escapeHtml(dept.name)}</span>
-        <button class="ui-btn sm danger-outline" onclick="openClearStockModal()">Clear Qty</button>
       </div>
-      <div style="font-size:11px; color:#475569; margin-bottom:8px;">
-        No opening quantities by default. Enter <strong>OP</strong>, <strong>IN</strong>, or <strong>OUT</strong> — <strong>CL.</strong> auto-calculates (<code>OP + IN − OUT</code>) and updates group totals live.
+      <div class="stock-action-bar">
+        <button class="ui-btn sm primary" onclick="openCarryForwardModal()" title="Copy today's Closing (CL.) into Opening (OP.) and clear IN/OUT for next day">Carry CL → OP</button>
+        <button class="ui-btn sm" onclick="openClearInOutModal()" title="Clear only IN and OUT while keeping Opening (OP.)">Clear IN/OUT</button>
+        <button class="ui-btn sm danger-outline" onclick="openClearStockModal()" title="Clear OP., IN, OUT, and CL. for this department">Clear All</button>
+      </div>
+      <div style="font-size:10.5px; color:#64748b; margin-bottom:8px;">
+        Tip: Press <strong>Enter</strong> or <strong>↓ / ↑</strong> to jump straight down/up a column. <strong>CL.</strong> updates live (<code>OP + IN − OUT</code>).
+      </div>
+      <div class="stock-summary-strip">
+        <div class="stock-sum-pill"><span>OP</span><b id="stock-sum-op">${sumOp}</b></div>
+        <div class="stock-sum-pill is-in"><span>IN</span><b id="stock-sum-in">${sumIn}</b></div>
+        <div class="stock-sum-pill is-out"><span>OUT</span><b id="stock-sum-out">${sumOut}</b></div>
+        <div class="stock-sum-pill is-cl"><span>CL</span><b id="stock-sum-cl">${sumCl}</b></div>
       </div>
       <div class="grid-2" style="margin-bottom:8px;">
         <select class="ui-select" onchange="stockFilterGroupId=this.value; renderSidebarBody();">
@@ -2511,10 +2643,10 @@ function renderStockTabHtml() {
           <thead>
             <tr>
               <th class="col-m">MODEL</th>
-              <th style="width:14%">OP.</th>
-              <th style="width:14%">IN</th>
-              <th style="width:14%">OUT</th>
-              <th style="width:14%">CL.</th>
+              <th style="width:16%">OP.</th>
+              <th class="th-in" style="width:16%">IN</th>
+              <th class="th-out" style="width:16%">OUT</th>
+              <th class="th-cl" style="width:16%">CL.</th>
             </tr>
           </thead>
           <tbody>${tableRows}</tbody>
@@ -2973,11 +3105,95 @@ function executeDeleteDept() {
   renderPreview();
 }
 
+function openCarryForwardModal() {
+  const dept = getActiveDept();
+  if (!dept) return;
+  const recs = state.deptStock[dept.id] || {};
+  const count = Object.values(recs).filter(r => computeClosing(r) !== "").length;
+  if (count === 0) {
+    openModal(`
+      <h3 class="modal-title">Carry Closing → Opening</h3>
+      <p class="modal-desc">No stock quantities found for <strong>${escapeHtml(dept.name)}</strong> to carry forward.</p>
+      <div class="modal-actions">
+        <button class="ui-btn primary" onclick="closeModal()">OK</button>
+      </div>
+    `);
+    return;
+  }
+  openModal(`
+    <h3 class="modal-title">Carry Closing → Opening (Next Day)</h3>
+    <p class="modal-desc">
+      For <strong>${count}</strong> item(s) in <strong>${escapeHtml(dept.name)}</strong>, copy today's calculated <strong>Closing (CL.)</strong> into <strong>Opening (OP.)</strong> and clear <strong>IN</strong> and <strong>OUT</strong> for the next day.
+    </p>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn primary" onclick="executeCarryForward()">Pull CL → OP</button>
+    </div>
+  `);
+}
+
+function executeCarryForward() {
+  const dept = getActiveDept();
+  if (!dept) return;
+  const recs = state.deptStock[dept.id] || {};
+  const next = {};
+  Object.keys(recs).forEach(itemId => {
+    const cl = computeClosing(recs[itemId]);
+    if (cl !== "") {
+      next[itemId] = { op: String(cl), inQty: "", outQty: "" };
+    }
+  });
+  if (Object.keys(next).length) {
+    state.deptStock[dept.id] = next;
+  } else {
+    delete state.deptStock[dept.id];
+  }
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function openClearInOutModal() {
+  const dept = getActiveDept();
+  if (!dept) return;
+  openModal(`
+    <h3 class="modal-title">Clear IN &amp; OUT Only?</h3>
+    <p class="modal-desc">This clears all <strong>IN</strong> and <strong>OUT</strong> quantities for <strong>${escapeHtml(dept.name)}</strong> while keeping your <strong>Opening (OP.)</strong> stock intact.</p>
+    <div class="modal-actions">
+      <button class="ui-btn" onclick="closeModal()">Cancel</button>
+      <button class="ui-btn primary" onclick="executeClearInOut()">Clear IN / OUT</button>
+    </div>
+  `);
+}
+
+function executeClearInOut() {
+  const dept = getActiveDept();
+  if (!dept) return;
+  const recs = state.deptStock[dept.id];
+  if (recs) {
+    Object.keys(recs).forEach(itemId => {
+      recs[itemId].inQty = "";
+      recs[itemId].outQty = "";
+      if (recs[itemId].op === "") {
+        delete recs[itemId];
+      }
+    });
+    if (Object.keys(recs).length === 0) {
+      delete state.deptStock[dept.id];
+    }
+  }
+  saveState();
+  closeModal();
+  renderSidebarBody();
+  renderPreview();
+}
+
 function openClearStockModal() {
   const dept = getActiveDept();
   if (!dept) return;
   openModal(`
-    <h3 class="modal-title">Clear Stock Quantities?</h3>
+    <h3 class="modal-title">Clear All Stock Quantities?</h3>
     <p class="modal-desc">This will blank out all OP., IN, OUT, and CL. numbers for <strong>${escapeHtml(dept.name)}</strong> only (ready for a fresh physical count).</p>
     <div class="modal-actions">
       <button class="ui-btn" onclick="closeModal()">Cancel</button>
