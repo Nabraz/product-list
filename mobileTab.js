@@ -38,7 +38,7 @@ const MOBILE_COLUMNS = [
 const MOBILE_REPORT_COLUMNS = [
   { key: 'Jawalakhel A', label: 'Apple Store' },
   { key: 'CITY CENTER WAREHOUSE', label: 'City Center' },
-  { key: 'Jawalakhel B', label: 'Bishal Bazar' },
+  { key: 'Jawalakhel B', label: 'LMC' },
   { key: 'NEW ROAD WAREHOUSE', label: 'New Road' }
 ];
 let mobileReportIncludesColors = false;
@@ -392,7 +392,7 @@ function renderMobileStockReport(app, includeColors = mobileReportIncludesColors
   if (!includeColors) {
     const models = new Map();
     items.forEach(item => {
-      const modelName = item.itemName.replace(/^(.*?GB)\s*\(.*/i, '$1').trim();
+      const modelName = item.itemName.replace(/^(.*?(?:GB|TB))\s*\(.*/i, '$1').trim();
       const identity = `${item.mainGroupKey}\u0000${modelName.toLowerCase()}`;
       if (!models.has(identity)) {
         models.set(identity, { ...item, itemCode: '', itemName: modelName, quantities: Object.fromEntries(MOBILE_REPORT_COLUMNS.map(column => [column.key, 0])) });
