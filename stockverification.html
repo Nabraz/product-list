@@ -1599,6 +1599,9 @@
         <span id="stock-sync-status" role="status" aria-live="polite">Checking physical stock…</span>
         <button id="stock-sync-button" type="button">Sync Stock</button>
       </div>
+      <div class="stock-sync-bar" style="margin-top:4px;">
+        <span id="cloud-sync-status" role="status" aria-live="polite">Cloud: Checking…</span>
+      </div>
     </div>
 
     <div class="mode-tabs">
@@ -1653,1384 +1656,21 @@
 </div>
 
 <script src="physicalStockSync.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="stockStudioCloud.js"></script>
 <script>
-const DEFAULT_STATE = {
-  "version": 4,
-  "storeName": "PRANISH STORE",
-  "docTitle": "PHYSICAL STOCK VERIFICATION",
-  "activeDeptId": "dept_bb_apple",
-  "designTemplate": "executive",
-  "density": "compact",
-  "showSignatures": true,
-  "includeDiscontinuedOnPrint": false,
-  "groups": [
-    {
-      "id": "grp_samsung",
-      "title": "SAMSUNG STOCK",
-      "items": [
-        {
-          "id": "itm_0001",
-          "model": "Galaxy A08 (4+64GB)",
-          "mrp": "34,499 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0002",
-          "model": "Galaxy A08 (4+128GB)",
-          "mrp": "40,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0003",
-          "model": "Galaxy A08 (6+128GB)",
-          "mrp": "47,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0004",
-          "model": "Galaxy M17 (6+128GB)",
-          "mrp": "43,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0005",
-          "model": "Galaxy A17 (6+128GB)",
-          "mrp": "44,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0006",
-          "model": "Galaxy A17 (8+128GB)",
-          "mrp": "48,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0007",
-          "model": "Galaxy A17 (8+256GB)",
-          "mrp": "56,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0008",
-          "model": "Galaxy A27 (6+128GB)",
-          "mrp": "51,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0009",
-          "model": "Galaxy A27 (8+256GB)",
-          "mrp": "65,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0010",
-          "model": "Galaxy A37 (8+128GB)",
-          "mrp": "74,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0011",
-          "model": "Galaxy A37 (8+256GB)",
-          "mrp": "86,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0012",
-          "model": "Galaxy A37 (12+256GB)",
-          "mrp": "96,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0013",
-          "model": "Galaxy A57 (8+256GB)",
-          "mrp": "96,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0014",
-          "model": "Galaxy A57 (12+256GB)",
-          "mrp": "1,07,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0015",
-          "model": "Galaxy S25 Ultra (12+256GB)",
-          "mrp": "1,84,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0016",
-          "model": "Galaxy S26 (12GB + 256GB)",
-          "mrp": "1,39,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0017",
-          "model": "Galaxy S26 FE (8+256GB)",
-          "mrp": "1,24,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0018",
-          "model": "Galaxy S26+ (12GB + 256GB)",
-          "mrp": "1,59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0019",
-          "model": "Galaxy S26 Ultra (12+256GB)",
-          "mrp": "2,24,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0020",
-          "model": "Galaxy S26 Ultra (12+512GB)",
-          "mrp": "2,59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0021",
-          "model": "Galaxy Z Fold 8 (12+256GB)",
-          "mrp": "2,74,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0022",
-          "model": "Galaxy Z Fold 8 Ultra (12+256GB)",
-          "mrp": "2,99,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0023",
-          "model": "Galaxy Z Fold 8 Ultra (12+512GB)",
-          "mrp": "3,39,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_laptop",
-      "title": "LAPTOP STOCK",
-      "items": [
-        {
-          "id": "itm_0024",
-          "model": "Dell 15 Dc 15250 15\" 8/512gb",
-          "mrp": "1,10,900 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0025",
-          "model": "Dell 14 Pro 14\" 8/512gb",
-          "mrp": "1,26,000 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0026",
-          "model": "Dell 14 Pro 14\" 16/512gb",
-          "mrp": "1,43,000 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0027",
-          "model": "Asus Vivobook Go 14 8/512gb",
-          "mrp": "1,33,599 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0028",
-          "model": "Asus Zenbook 14 3k Oled Touch 15/512gb",
-          "mrp": "2,71,599 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0029",
-          "model": "Asus Tuf Gaming A15 3050rtx 8/512gb",
-          "mrp": "2,14,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_tab",
-      "title": "TAB STOCK",
-      "items": [
-        {
-          "id": "itm_0030",
-          "model": "Alcatel Tkee Mini 1.5/16gb",
-          "mrp": "13,490 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0031",
-          "model": "Honor Pad X7 8.7 4/128gb",
-          "mrp": "21,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0032",
-          "model": "Honor Pad X8b Lte 4/128gb",
-          "mrp": "32,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0033",
-          "model": "Honor Pad X8b Wi-fi 4/128gb",
-          "mrp": "29,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0034",
-          "model": "Lenovo Tab M10 Fhd Plus Lte 4/128gb",
-          "mrp": "47,490 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0035",
-          "model": "Lenovo Tab M8 3/32gb",
-          "mrp": "23,490 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0036",
-          "model": "Oneplus Pad Go 8/128gb",
-          "mrp": "39,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0037",
-          "model": "Redmi Pad 2 6/128gb",
-          "mrp": "29,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0038",
-          "model": "Redmi Pad 2 8/256gb",
-          "mrp": "34,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0039",
-          "model": "Redmi Pad 2 9.7 4/128gb",
-          "mrp": "25,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0040",
-          "model": "Tcl Tab 10s 4g 3/32gb",
-          "mrp": "34,990 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0041",
-          "model": "Xiaomi Pad 8 8/128gb",
-          "mrp": "59,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_redmi",
-      "title": "REDMI & XIAOMI STOCK",
-      "items": [
-        {
-          "id": "itm_0042",
-          "model": "Redmi Note 15 4G (6+128GB)",
-          "mrp": "33,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0043",
-          "model": "Redmi Note 15 4G (8+256GB)",
-          "mrp": "39,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0044",
-          "model": "Redmi Note 15 5G (8+256GB)",
-          "mrp": "43,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0045",
-          "model": "Redmi Note 15 5G (12+512GB)",
-          "mrp": "49,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0046",
-          "model": "Redmi Note 15 Pro Plus 5G (12+512GB)",
-          "mrp": "69,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0047",
-          "model": "Redmi 17 (4+128GB)",
-          "mrp": "27,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0048",
-          "model": "Redmi 17 (6+128GB)",
-          "mrp": "33,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0049",
-          "model": "Redmi 17 5G (4+128GB)",
-          "mrp": "33,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0050",
-          "model": "Redmi 17 5G (4+256GB)",
-          "mrp": "37,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0051",
-          "model": "Redmi 17 5G (6+256GB)",
-          "mrp": "41,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0052",
-          "model": "Redmi Note 17 4G (6+128GB)",
-          "mrp": "42,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0053",
-          "model": "Redmi Note 17 4G (8+256GB)",
-          "mrp": "47,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0054",
-          "model": "Redmi Note 17 5G (6+128GB)",
-          "mrp": "47,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0055",
-          "model": "Redmi Note 17 5G (8+256GB)",
-          "mrp": "52,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0056",
-          "model": "Redmi Note 17 Pro 5G (8+256GB)",
-          "mrp": "57,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0057",
-          "model": "Redmi Note 17 Pro 5G (12+256GB)",
-          "mrp": "64,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0058",
-          "model": "Redmi Note 17 Pro Max 5G (8+256GB)",
-          "mrp": "69,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0059",
-          "model": "Redmi Note 17 Pro Max 5G (12+256GB)",
-          "mrp": "79,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0060",
-          "model": "Xiaomi 17T (12+256GB)",
-          "mrp": "92,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0061",
-          "model": "Xiaomi 17T (12+512GB)",
-          "mrp": "99,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_honor",
-      "title": "HONOR STOCK",
-      "items": [
-        {
-          "id": "itm_0062",
-          "model": "Honor Choice T10 (3+32gb)",
-          "mrp": "16,499 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0063",
-          "model": "Honor Choice T10 (4+64gb)",
-          "mrp": "19,499 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0064",
-          "model": "Honor Play10 (3+64gb)",
-          "mrp": "20,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0065",
-          "model": "Honor Play10 (4+128gb)",
-          "mrp": "22,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0066",
-          "model": "Honor X5c (4+64gb)",
-          "mrp": "20,499 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0067",
-          "model": "Honor X5c Plus (4+128gb)",
-          "mrp": "22,499 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0068",
-          "model": "Honor X6c (6+128GB)",
-          "mrp": "26,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0069",
-          "model": "Honor X6c (6+256GB)",
-          "mrp": "28,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0070",
-          "model": "Honor X5d (4+64GB)",
-          "mrp": "25,499 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0071",
-          "model": "Honor X5d Plus (4+128GB)",
-          "mrp": "28,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0072",
-          "model": "Honor X6d (4+128GB)",
-          "mrp": "29,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0073",
-          "model": "Honor X6e (4+128GB)",
-          "mrp": "32,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0074",
-          "model": "Honor X6e (4+256GB)",
-          "mrp": "34,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0075",
-          "model": "Honor X7d (8+256GB)",
-          "mrp": "33,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0076",
-          "model": "Honor X7e (6+256GB)",
-          "mrp": "39,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0077",
-          "model": "Honor X8d (8+128GB)",
-          "mrp": "39,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0078",
-          "model": "Honor X8d (8+256GB)",
-          "mrp": "43,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0079",
-          "model": "Honor X9c (12+256GB)",
-          "mrp": "59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0080",
-          "model": "Honor X9d (8+256GB)",
-          "mrp": "54,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0081",
-          "model": "Honor X9d (12+256GB)",
-          "mrp": "59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0082",
-          "model": "Honor 600 Lite (8+256GB)",
-          "mrp": "59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0083",
-          "model": "Honor 600 (8+256GB)",
-          "mrp": "84,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0084",
-          "model": "Honor 600 (12+256GB)",
-          "mrp": "89,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0085",
-          "model": "Honor 600 Pro (12+256GB)",
-          "mrp": "1,29,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0086",
-          "model": "Honor 600 Pro (12+512GB)",
-          "mrp": "1,49,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0087",
-          "model": "Honor Magic 8 Pro (12+512GB)",
-          "mrp": "1,79,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0088",
-          "model": "Honor Magic V2 (16+512GB)",
-          "mrp": "2,39,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0089",
-          "model": "Honor Magic V5 (16+512GB)",
-          "mrp": "2,66,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_infinix",
-      "title": "INFINIX STOCK",
-      "items": [
-        {
-          "id": "itm_0090",
-          "model": "Infinix Smart 20 (4+64GB)",
-          "mrp": "21,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0091",
-          "model": "Infinix Smart 20 (4+128GB)",
-          "mrp": "23,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0092",
-          "model": "Infinix Hot 70 (6+128GB)",
-          "mrp": "33,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0093",
-          "model": "Infinix Hot 70 (8+128GB)",
-          "mrp": "36,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0094",
-          "model": "Infinix Hot 70 Pro (8+128GB)",
-          "mrp": "52,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0095",
-          "model": "Infinix Hot 70 Pro (8+256GB)",
-          "mrp": "56,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0096",
-          "model": "Infinix GT 30 Pro (8+256GB)",
-          "mrp": "65,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0097",
-          "model": "Infinix GT 50 Pro (12+256GB)",
-          "mrp": "84,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0098",
-          "model": "Infinix Note Edge (6+128GB)",
-          "mrp": "41,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0099",
-          "model": "Infinix Note Edge (8+128GB)",
-          "mrp": "43,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0100",
-          "model": "Infinix Note Edge (8+256GB)",
-          "mrp": "47,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0101",
-          "model": "Infinix Note 60 (8+128GB)",
-          "mrp": "54,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0102",
-          "model": "Infinix Note 60 (8+256GB)",
-          "mrp": "59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0103",
-          "model": "Infinix Note 60 Pro (8+256GB)",
-          "mrp": "62,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0104",
-          "model": "Infinix Note 60 Pro (12+256GB)",
-          "mrp": "69,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_nothing",
-      "title": "NOTHING STOCK",
-      "items": [
-        {
-          "id": "itm_0105",
-          "model": "Nothing Phone (4a) (8+128GB)",
-          "mrp": "69,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0106",
-          "model": "Nothing Phone (4a) (8+256GB)",
-          "mrp": "79,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0107",
-          "model": "Nothing Phone (4a) (12+256GB)",
-          "mrp": "83,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0108",
-          "model": "Nothing Phone (4a) Pro (12+256GB)",
-          "mrp": "1,09,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0109",
-          "model": "Nothing Phone (4b) (8+128GB)",
-          "mrp": "64,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0110",
-          "model": "",
-          "mrp": "1,09,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_oneplus",
-      "title": "ONEPLUS STOCK",
-      "items": [
-        {
-          "id": "itm_0111",
-          "model": "OnePlus Nord CE 5 (8+256GB)",
-          "mrp": "59,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0112",
-          "model": "OnePlus Nord CE 6 (8+256GB)",
-          "mrp": "74,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0113",
-          "model": "OnePlus Nord 6 (8+256GB)",
-          "mrp": "89,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0114",
-          "model": "OnePlus Nord 6 (12+256GB)",
-          "mrp": "1,00,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_moto",
-      "title": "MOTO STOCK",
-      "items": [
-        {
-          "id": "itm_0115",
-          "model": "Moto G06 Power (4+64GB)",
-          "mrp": "31,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0116",
-          "model": "Moto G96 (8+256GB)",
-          "mrp": "44,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_tecno",
-      "title": "TECNO & OTHER STOCK",
-      "items": [
-        {
-          "id": "itm_0117",
-          "model": "Tecno Spark Go 3 (4/64GB)",
-          "mrp": "21,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0118",
-          "model": "Tecno Spark Go 3 (4/128GB)",
-          "mrp": "25,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0119",
-          "model": "Tecno Pova Curve 2 5G (8/256GB)",
-          "mrp": "52,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0120",
-          "model": "Oukitel C17 (4+64gb)",
-          "mrp": "18,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0121",
-          "model": "Oukitel C5 (4+128gb)",
-          "mrp": "20,999 /-",
-          "status": "active"
-        },
-        {
-          "id": "itm_0122",
-          "model": "Riversong Astro 6 (4+64gb)",
-          "mrp": "19,999 /-",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_dji",
-      "title": "DJI STOCK",
-      "items": [
-        {
-          "id": "itm_0123",
-          "model": "DJI Osmo Action 4 Adventure",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0124",
-          "model": "DJI Osmo Action 5 Pro",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0125",
-          "model": "DJI Osmo Action 5 Pro (SC)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0126",
-          "model": "DJI Osmo Action 6 (Standard Combo)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0127",
-          "model": "DJI Osmo Pocket 4 (Creator Combo)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0128",
-          "model": "DJI Osmo Pocket 4P",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0129",
-          "model": "DJI Osmo Pocket 4P (Standard)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0130",
-          "model": "DJI Osmo Mobile and Gimbal",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0131",
-          "model": "DJI Osmo Mobile 8P Creator",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0132",
-          "model": "DJI Osmo Nano 128GB",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0133",
-          "model": "DJI Mini 5 Pro FMC (RC2)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0134",
-          "model": "DJI Neo 2 Fly More Combo",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0135",
-          "model": "DJI Lito X1 Fly More Combo",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0136",
-          "model": "DJI Mic Mini 2 (1TX + 1MRX)",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_apple",
-      "title": "APPLE STOCK",
-      "items": [
-        {
-          "id": "itm_0137",
-          "model": "Apple Org. 20W 2 Pin Adapter",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0138",
-          "model": "Apple Org. 20W 3 Pin Adapter",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0139",
-          "model": "Apple Org. 40W Adapter",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0140",
-          "model": "Apple Org. C to Lightning Cable",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0141",
-          "model": "Apple Org. C to C Cable",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0142",
-          "model": "Apple Org. Earphone USB-C",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0143",
-          "model": "Apple Magic Mouse",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_insta360",
-      "title": "INSTA360 STOCK",
-      "items": [
-        {
-          "id": "itm_0144",
-          "model": "Insta360 Go Ultra (Creator Bundle)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0145",
-          "model": "Insta360 Luna Ultra Creator Bundle",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0146",
-          "model": "Insta360 in 1 Selfie Stick",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0147",
-          "model": "Insta360 Selfie Screen with Light",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_jbl",
-      "title": "JBL STOCK",
-      "items": [
-        {
-          "id": "itm_0148",
-          "model": "JBL Clip 5 Speaker",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0149",
-          "model": "JBL Grip Speaker",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0150",
-          "model": "JBL Go Essential 2 Speaker",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0151",
-          "model": "JBL Go 5 Portable Speaker",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_covers",
-      "title": "COVERS STOCK",
-      "items": [
-        {
-          "id": "itm_0152",
-          "model": "BigC Tactile Texture Cover",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0153",
-          "model": "Coteetci MacBook Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0154",
-          "model": "Cotect MacBook Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0155",
-          "model": "Incase ICON Sleeve",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0156",
-          "model": "JCPAL Dualpro MagSafe Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0157",
-          "model": "MacBook Hard Shell Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0158",
-          "model": "Normal Leather Case (iPad)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0159",
-          "model": "Org. Pitaka Edge Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0160",
-          "model": "Puloka Case Rotoluxe",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0161",
-          "model": "Silicone Premium MagSafe Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0162",
-          "model": "Torras Org. Guardian Mag Case",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0163",
-          "model": "Youngkit Case Premium",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_protectors",
-      "title": "SCREEN PROTECTORS STOCK",
-      "items": [
-        {
-          "id": "itm_0164",
-          "model": "Coteetci MacBook Glass",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0165",
-          "model": "Detity Glass & Privacy",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0166",
-          "model": "JCPAL iClara Screen Protector",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0167",
-          "model": "JCPAL iClara Screen Protector (Type 2)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0168",
-          "model": "JCPAL Preserver Privacy Glass",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0169",
-          "model": "JCPAL Preserver Screen Pro",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    },
-    {
-      "id": "grp_accessories",
-      "title": "ACCESSORIES STOCK",
-      "items": [
-        {
-          "id": "itm_0170",
-          "model": "Ankara Series 1",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0171",
-          "model": "Ankara Series 2",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0172",
-          "model": "Anker Charger 30W 1C Black Iteration",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0173",
-          "model": "Anker Zolo Charger (30W, PD 3.0) White",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0174",
-          "model": "BOYA Wireless Mic (BY-V30)",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0175",
-          "model": "Dyson HD08 Hair Dryer",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0176",
-          "model": "Hama Powerbank 5K mAh Kabel",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0177",
-          "model": "Heylo Powerbank HP-106 10K",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0178",
-          "model": "Kuzoom Camera Lens",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0179",
-          "model": "Magnetic Wallet Stand",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0180",
-          "model": "Marshall Emberton III Speaker",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0181",
-          "model": "Marshall Middleton II Speaker",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0182",
-          "model": "Momax 1-Power Pass",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0183",
-          "model": "Momax 1-Power S.Pass Wireless",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0184",
-          "model": "Proove Camera Lens",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0185",
-          "model": "Rock Powerbank P28 Pro",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0186",
-          "model": "Soundcore P20i Black",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0187",
-          "model": "Soundcore P30i Blue",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0188",
-          "model": "Ugreen 45W Adapter",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0189",
-          "model": "Ugreen C-C (US286) Data Cable",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0190",
-          "model": "Urpin Powerbank PW02 Qi",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0191",
-          "model": "Verbatim 65W Adapter",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0192",
-          "model": "Verbatim Hub 7 Port",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0193",
-          "model": "Wiwu 20W (Wi-G001) Charger Set",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0194",
-          "model": "Wiwu Flame Guard C to C Cable",
-          "mrp": "",
-          "status": "active"
-        },
-        {
-          "id": "itm_0195",
-          "model": "Wiwu Stellar C to L Cable",
-          "mrp": "",
-          "status": "active"
-        }
-      ]
-    }
-  ],
-  "departments": [
-    {
-      "id": "dept_bb_apple",
-      "name": "Bishal Bazar Apple",
-      "branch": "Bishal Bazar Apple",
-      "date": "",
-      "groupIds": [
-        "grp_dji",
-        "grp_apple",
-        "grp_insta360",
-        "grp_jbl",
-        "grp_covers",
-        "grp_protectors",
-        "grp_accessories"
-      ]
-    },
-    {
-      "id": "dept_bb_main",
-      "name": "Bishal Bazar Main",
-      "branch": "Bishal Bazar Main",
-      "date": "",
-      "groupIds": [
-        "grp_samsung",
-        "grp_laptop",
-        "grp_tab",
-        "grp_redmi",
-        "grp_honor",
-        "grp_infinix",
-        "grp_nothing",
-        "grp_oneplus",
-        "grp_moto",
-        "grp_tecno",
-        "grp_accessories"
-      ]
-    },
-    {
-      "id": "dept_jw_apple",
-      "name": "Jawalakhel Apple",
-      "branch": "Jawalakhel Apple",
-      "date": "",
-      "groupIds": [
-        "grp_dji",
-        "grp_apple",
-        "grp_insta360",
-        "grp_jbl",
-        "grp_covers",
-        "grp_protectors",
-        "grp_accessories"
-      ]
-    },
-    {
-      "id": "dept_jw_main",
-      "name": "Jawalakhel Main",
-      "branch": "Jawalakhel Main",
-      "date": "",
-      "groupIds": [
-        "grp_samsung",
-        "grp_laptop",
-        "grp_tab",
-        "grp_redmi",
-        "grp_honor",
-        "grp_infinix",
-        "grp_nothing",
-        "grp_oneplus",
-        "grp_moto",
-        "grp_tecno",
-        "grp_accessories"
-      ]
-    },
-    {
-      "id": "dept_city_center",
-      "name": "City Center",
-      "branch": "City Center",
-      "date": "",
-      "groupIds": [
-        "grp_samsung",
-        "grp_laptop",
-        "grp_tab",
-        "grp_redmi",
-        "grp_honor",
-        "grp_infinix",
-        "grp_nothing",
-        "grp_oneplus",
-        "grp_moto",
-        "grp_tecno",
-        "grp_apple",
-        "grp_jbl",
-        "grp_covers",
-        "grp_protectors",
-        "grp_accessories"
-      ]
-    }
-  ],
-  "deptStock": {}
+let DEFAULT_STATE = {
+  version: 4,
+  storeName: "PRANISH STORE",
+  docTitle: "PHYSICAL STOCK VERIFICATION",
+  activeDeptId: "",
+  designTemplate: "executive",
+  density: "compact",
+  showSignatures: true,
+  includeDiscontinuedOnPrint: false,
+  groups: [],
+  departments: [],
+  deptStock: {}
 };
 const STORAGE_KEY = "pranish_stock_studio_v4";
 
@@ -3120,11 +1760,21 @@ function loadState() {
   return deepClone(DEFAULT_STATE);
 }
 
-function saveState() {
+function setCloudStatus(kind, message) {
+  const el = document.getElementById('cloud-sync-status');
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = kind === 'live' ? '#86efac' : kind === 'error' ? '#fca5a5' : kind === 'saving' ? '#fde68a' : '#94a3b8';
+}
+
+function saveState(skipCloud = false) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (error) {
     console.error('Unable to save verification studio state:', error);
+  }
+  if (!skipCloud && window.StockStudioCloud) {
+    window.StockStudioCloud.scheduleSave(state, setCloudStatus);
   }
 }
 
@@ -3141,10 +1791,22 @@ function getGroupById(gid) {
   return state.groups.find(g => g.id === gid);
 }
 
-function getVisibleItemsForGroup(group) {
-  if (!group) return [];
-  if (state.includeDiscontinuedOnPrint) return group.items;
-  return group.items.filter(it => it.status !== "discontinued");
+function isGroupGloballyEnabled(group) {
+  return Boolean(group && group.enabled !== false);
+}
+
+function isItemDisabledInDept(deptId, itemId) {
+  return Boolean(deptId && state.deptDisabledItems && state.deptDisabledItems[deptId] && state.deptDisabledItems[deptId][itemId]);
+}
+
+function getVisibleItemsForGroup(group, deptId) {
+  if (!group || !isGroupGloballyEnabled(group)) return [];
+  const targetDeptId = deptId || (getActiveDept() ? getActiveDept().id : "");
+  return group.items.filter(it => {
+    if (!state.includeDiscontinuedOnPrint && it.status === "discontinued") return false;
+    if (targetDeptId && isItemDisabledInDept(targetDeptId, it.id)) return false;
+    return true;
+  });
 }
 
 function getStockRecord(deptId, itemId) {
@@ -3249,7 +1911,7 @@ function paginateDepartment(dept, customGroupIds) {
   const groupIds = customGroupIds || dept.groupIds;
   const activeGroups = groupIds
     .map(gid => getGroupById(gid))
-    .filter(g => g && getVisibleItemsForGroup(g).length > 0);
+    .filter(g => g && getVisibleItemsForGroup(g, dept.id).length > 0);
 
   if (activeGroups.length === 0) {
     return [{ isFirst: true, blocks: [], isEmpty: true }];
@@ -3267,7 +1929,7 @@ function paginateDepartment(dept, customGroupIds) {
 
   activeGroups.forEach((grp, idx) => {
     const secNum = idx + 1;
-    const items = getVisibleItemsForGroup(grp);
+    const items = getVisibleItemsForGroup(grp, dept.id);
     const totalItems = items.length;
     const fullH = m.bannerH + m.headerH + (totalItems * m.rowH) + m.totalH + m.sectionGap;
     const freshCap = m.usableH - m.contHeaderH;
@@ -3370,7 +2032,7 @@ function packGroupsOrder(dept, sortLargestFirst) {
   dept.groupIds.forEach(gid => {
     const grp = getGroupById(gid);
     if (!grp) return;
-    const cnt = getVisibleItemsForGroup(grp).length;
+    const cnt = getVisibleItemsForGroup(grp, dept.id).length;
     if (cnt === 0) {
       emptyIds.push(gid);
     } else {
@@ -3524,12 +2186,13 @@ function renderSheetTabHtml() {
     : dept.groupIds.map((gid, idx) => {
         const g = getGroupById(gid);
         if (!g) return "";
-        const activeCnt = getVisibleItemsForGroup(g).length;
+        const activeCnt = getVisibleItemsForGroup(g, dept.id).length;
+        const grpOff = !isGroupGloballyEnabled(g);
         return `
-          <div class="order-item" draggable="true" data-gid="${escapeHtml(gid)}">
+          <div class="order-item" draggable="true" data-gid="${escapeHtml(gid)}" style="${grpOff ? "opacity:0.6;" : ""}">
             <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
             <span class="order-num">${idx + 1}</span>
-            <span class="order-name" title="${escapeHtml(g.title)}">${escapeHtml(g.title.replace(/ STOCK$/i, ""))}</span>
+            <span class="order-name" title="${escapeHtml(g.title)}">${escapeHtml(g.title.replace(/ STOCK$/i, ""))}${grpOff ? " (OFF)" : ""}</span>
             <span class="order-count">${activeCnt}</span>
             <div class="order-actions">
               <button class="order-btn" onclick="moveDeptGroup(${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move Up">▲</button>
@@ -3542,11 +2205,12 @@ function renderSheetTabHtml() {
 
   const groupChipsHtml = state.groups.map(g => {
     const checked = selectedSet.has(g.id);
-    const activeCnt = getVisibleItemsForGroup(g).length;
+    const activeCnt = getVisibleItemsForGroup(g, dept.id).length;
+    const grpOff = !isGroupGloballyEnabled(g);
     return `
-      <label class="group-chip ${checked ? "selected" : ""}">
+      <label class="group-chip ${checked ? "selected" : ""}" style="${grpOff ? "opacity:0.6;" : ""}" title="${grpOff ? "Globally disabled in Edit Items" : "Link/unlink group for this department"}">
         <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleGroupInDept('${escapeHtml(g.id)}')">
-        <span class="chip-lbl" title="${escapeHtml(g.title)}">${escapeHtml(g.title.replace(/ STOCK$/i, ""))}</span>
+        <span class="chip-lbl" title="${escapeHtml(g.title)}">${escapeHtml(g.title.replace(/ STOCK$/i, ""))}${grpOff ? " (OFF)" : ""}</span>
         <span class="chip-cnt">${activeCnt}</span>
       </label>
     `;
@@ -3629,6 +2293,10 @@ function renderItemsTabHtml() {
   }
   editorGroupId = grp.id;
 
+  const dept = getActiveDept();
+  const deptId = dept ? dept.id : "";
+  const grpEnabled = isGroupGloballyEnabled(grp);
+  const deptLinksGroup = Boolean(dept && dept.groupIds.includes(grp.id));
   const activeCount = grp.items.filter(i => i.status !== "discontinued").length;
   const discCount = grp.items.length - activeCount;
 
@@ -3645,8 +2313,9 @@ function renderItemsTabHtml() {
     ? `<div style="padding:16px; text-align:center; font-size:12px; color:#64748b;">No matching items in this group.</div>`
     : filtered.map(({ it, idx }) => {
         const isDisc = it.status === "discontinued";
+        const isDeptOff = isItemDisabledInDept(deptId, it.id);
         return `
-          <div class="item-row-card ${isDisc ? "discontinued" : ""}">
+          <div class="item-row-card ${isDisc ? "discontinued" : ""}" style="${!isDisc && isDeptOff ? "opacity:0.72;" : ""}">
             <div class="item-row-inputs">
               <span class="item-row-idx">${idx + 1}</span>
               <input class="ui-input" type="text" value="${escapeHtml(it.model)}" placeholder="Model name"
@@ -3654,15 +2323,25 @@ function renderItemsTabHtml() {
               <input class="ui-input" type="text" value="${escapeHtml(it.mrp)}" placeholder="MRP"
                 onchange="updateItemField('${grp.id}', '${it.id}', 'mrp', this.value)">
             </div>
-            <div class="item-row-controls">
-              <button type="button" class="status-pill ${isDisc ? "discontinued" : "active"}"
-                onclick="toggleItemStatus('${grp.id}', '${it.id}')"
-                title="Click to switch between Continued (Active) and Discontinued">
-                ${isDisc ? "● Discontinued (Click to Continue)" : "● Active / Continued"}
-              </button>
+            <div class="item-row-controls" style="flex-wrap:wrap;">
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <button type="button" class="status-pill ${isDisc ? "discontinued" : "active"}"
+                  onclick="toggleItemStatus('${grp.id}', '${it.id}')"
+                  title="Enable or disable this product globally across ALL departments">
+                  ${isDisc ? "Global: OFF" : "Global: ON"}
+                </button>
+                ${dept
+                  ? `<button type="button" class="status-pill ${isDeptOff ? "discontinued" : "active"}"
+                      onclick="toggleItemDeptStatus('${dept.id}', '${it.id}')"
+                      title="Enable or disable this product ONLY for ${escapeHtml(dept.name)}">
+                      Dept: ${isDeptOff ? "OFF" : "ON"}
+                    </button>`
+                  : ""
+                }
+              </div>
               ${isDisc
                 ? `<button type="button" class="ui-btn sm danger-outline" onclick="openDeleteItemModal('${grp.id}', '${it.id}')">Delete...</button>`
-                : `<span class="del-hint" title="Discontinue item first before permanent deletion">Discontinue to delete</span>`
+                : `<span class="del-hint" title="Turn Global OFF first before permanent deletion">Disable global to delete</span>`
               }
             </div>
           </div>
@@ -3672,21 +2351,37 @@ function renderItemsTabHtml() {
   return `
     <div class="ui-card">
       <div class="ui-card-head">
-        <span class="ui-card-title">Group Product Master (Shared)</span>
+        <span class="ui-card-title">Main Group Product Table</span>
         <button class="ui-btn sm primary" onclick="openNewGroupModal()">+ New Group</button>
       </div>
       <div style="font-size:11px; color:#475569; margin-bottom:8px;">
-        Items belong to their <strong>Group</strong> and sync automatically across all departments using that group.
+        New products save to the <strong>main group table</strong> and are linked by departments. Toggle <strong>Global</strong> (all depts) or <strong>Dept</strong> (${escapeHtml(dept ? dept.name : "active dept")} only).
       </div>
-      <div style="display:flex; gap:5px; margin-bottom:8px;">
+      <div style="display:flex; gap:5px; margin-bottom:6px;">
         <select class="ui-select" style="flex:1; font-weight:700;" onchange="editorGroupId=this.value; renderSidebarBody();">
           ${state.groups.map(g => {
             const aCnt = g.items.filter(i => i.status !== "discontinued").length;
-            return `<option value="${escapeHtml(g.id)}" ${g.id === grp.id ? "selected" : ""}>${escapeHtml(g.title)} (${aCnt}/${g.items.length})</option>`;
+            const offTag = isGroupGloballyEnabled(g) ? "" : " [OFF]";
+            return `<option value="${escapeHtml(g.id)}" ${g.id === grp.id ? "selected" : ""}>${escapeHtml(g.title)}${offTag} (${aCnt}/${g.items.length})</option>`;
           }).join("")}
         </select>
         <button class="ui-btn sm" onclick="openRenameGroupModal('${grp.id}')">Rename</button>
         <button class="ui-btn sm danger-outline" onclick="openDeleteGroupModal('${grp.id}')" title="Protected permanent group delete">Del...</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+        <button type="button" class="status-pill ${grpEnabled ? "active" : "discontinued"}"
+          onclick="toggleGroupGlobalStatus('${grp.id}')"
+          title="Enable or disable this entire group across ALL departments">
+          Group Global: ${grpEnabled ? "ON" : "OFF"}
+        </button>
+        ${dept
+          ? `<button type="button" class="status-pill ${deptLinksGroup ? "active" : "discontinued"}"
+              onclick="toggleGroupInDept('${grp.id}')"
+              title="Link or unlink this group for ${escapeHtml(dept.name)} only">
+              ${escapeHtml(dept.name)}: ${deptLinksGroup ? "LINKED" : "UNLINKED"}
+            </button>`
+          : ""
+        }
       </div>
 
       <!-- Quick Add Item -->
@@ -3726,7 +2421,7 @@ function renderStockTabHtml() {
 
   activeGroups.forEach(grp => {
     if (stockFilterGroupId !== "ALL" && stockFilterGroupId !== grp.id) return;
-    const visItems = getVisibleItemsForGroup(grp).filter(it => !q || it.model.toLowerCase().includes(q));
+    const visItems = getVisibleItemsForGroup(grp, dept.id).filter(it => !q || it.model.toLowerCase().includes(q));
     if (visItems.length === 0) return;
 
     tableRows += `<tr class="grp-sep"><td colspan="5">${escapeHtml(grp.title)} (${visItems.length})</td></tr>`;
@@ -3939,6 +2634,36 @@ function toggleItemStatus(gid, itemId) {
   renderPreview();
 }
 
+function toggleItemDeptStatus(deptId, itemId) {
+  if (!deptId) return;
+  if (!state.deptDisabledItems || typeof state.deptDisabledItems !== 'object') {
+    state.deptDisabledItems = {};
+  }
+  if (!state.deptDisabledItems[deptId]) {
+    state.deptDisabledItems[deptId] = {};
+  }
+  if (state.deptDisabledItems[deptId][itemId]) {
+    delete state.deptDisabledItems[deptId][itemId];
+    if (Object.keys(state.deptDisabledItems[deptId]).length === 0) {
+      delete state.deptDisabledItems[deptId];
+    }
+  } else {
+    state.deptDisabledItems[deptId][itemId] = true;
+  }
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
+function toggleGroupGlobalStatus(gid) {
+  const grp = getGroupById(gid);
+  if (!grp) return;
+  grp.enabled = isGroupGloballyEnabled(grp) ? false : true;
+  saveState();
+  renderSidebarBody();
+  renderPreview();
+}
+
 /* ==================== GUARDED MODALS ==================== */
 function openModal(html) {
   document.getElementById("modal-box").innerHTML = html;
@@ -3977,12 +2702,22 @@ function executeDeleteItem(gid, itemId) {
   const grp = getGroupById(gid);
   if (!grp) return;
   grp.items = grp.items.filter(x => x.id !== itemId);
-  // Clean up stock references across departments
+  // Clean up stock and dept-visibility references across departments
   Object.keys(state.deptStock).forEach(did => {
     if (state.deptStock[did] && state.deptStock[did][itemId]) {
       delete state.deptStock[did][itemId];
     }
   });
+  if (state.deptDisabledItems && typeof state.deptDisabledItems === 'object') {
+    Object.keys(state.deptDisabledItems).forEach(did => {
+      if (state.deptDisabledItems[did] && state.deptDisabledItems[did][itemId]) {
+        delete state.deptDisabledItems[did][itemId];
+        if (Object.keys(state.deptDisabledItems[did]).length === 0) {
+          delete state.deptDisabledItems[did];
+        }
+      }
+    });
+  }
   saveState();
   closeModal();
   renderSidebarBody();
@@ -4184,6 +2919,9 @@ function executeDeleteDept() {
   const id = state.activeDeptId;
   state.departments = state.departments.filter(d => d.id !== id);
   delete state.deptStock[id];
+  if (state.deptDisabledItems && typeof state.deptDisabledItems === 'object') {
+    delete state.deptDisabledItems[id];
+  }
   state.activeDeptId = state.departments[0].id;
   saveState();
   closeModal();
@@ -4471,7 +3209,7 @@ function renderPreview() {
   dept.groupIds.forEach(gid => {
     const g = getGroupById(gid);
     if (!g) return;
-    const cnt = getVisibleItemsForGroup(g).length;
+    const cnt = getVisibleItemsForGroup(g, dept.id).length;
     if (cnt > 0) {
       activeGroupCount++;
       activeItemCount += cnt;
@@ -4572,12 +3310,68 @@ async function syncPhysicalStock(force = false) {
 
 document.getElementById('stock-sync-button').addEventListener('click', () => syncPhysicalStock(true));
 
+function applyStudioState(nextState, skipCloud = true) {
+  if (!nextState) return;
+  state = nextState;
+  if (!state.deptStock || typeof state.deptStock !== 'object') state.deptStock = {};
+  editorGroupId = state.groups[0] ? state.groups[0].id : "";
+  saveState(skipCloud);
+  setDensity(state.density || "compact");
+  renderDeptDropdown();
+  renderSidebarBody();
+  renderPreview();
+}
+
+async function initCloudStudio() {
+  const cloud = window.StockStudioCloud;
+  if (!cloud) {
+    setCloudStatus('offline', 'Cloud: Unavailable (local only)');
+    return;
+  }
+
+  // Always load external stock-studio-data.json defaults for Reset Defaults and fresh browsers.
+  const defaults = await cloud.loadDefaults();
+  if (defaults) {
+    DEFAULT_STATE = defaults;
+    if (!state.groups.length && !state.departments.length) {
+      applyStudioState(deepClone(defaults), true);
+    }
+  }
+
+  if (!cloud.isConfigured()) {
+    setCloudStatus('offline', 'Cloud: Not configured (local only)');
+    return;
+  }
+
+  setCloudStatus('saving', 'Cloud: Connecting…');
+  try {
+    const remote = await cloud.loadRemote();
+    if (remote && remote.state) {
+      applyStudioState(remote.state, true);
+      setCloudStatus('live', 'Cloud: Live');
+    } else if (state.groups.length || state.departments.length) {
+      await cloud.saveRemoteNow(state);
+      setCloudStatus('live', 'Cloud: Initialized & live');
+    } else {
+      setCloudStatus('live', 'Cloud: Live');
+    }
+    cloud.subscribe(remoteState => {
+      applyStudioState(remoteState, true);
+      setCloudStatus('live', 'Cloud: Updated from another device');
+    });
+  } catch (error) {
+    console.error('Unable to initialize Supabase sync:', error);
+    setCloudStatus('error', 'Cloud: Offline (using local cache)');
+  }
+}
+
 // Initialize
 setDensity(state.density || "compact");
 renderDeptDropdown();
 renderSidebarBody();
 renderPreview();
 syncPhysicalStock(false);
+initCloudStudio();
 </script>
 </body>
 </html>
