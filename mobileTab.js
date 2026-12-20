@@ -97,7 +97,7 @@ function getMobileStock(raw) {
     const quantities = Object.fromEntries(
       MOBILE_COLUMNS.map(c => [c.key, mobileQty(row[c.key])])
     );
-    if (!Object.values(quantities).some(q => q > 0)) return;
+    if (!Object.values(quantities).some(q => q !== 0)) return;
 
     if (!byCode.has(identity)) {
       byCode.set(identity, {
@@ -112,7 +112,7 @@ function getMobileStock(raw) {
     const item = byCode.get(identity);
     MOBILE_COLUMNS.forEach(c => { item.quantities[c.key] += quantities[c.key]; });
   });
-  return [...byCode.values()];
+  return [...byCode.values()].filter(item => Object.values(item.quantities).some(q => q !== 0));
 }
 
 // ─── Nested tree: main group → (optional) sub-group → items[] ────────────────
@@ -161,10 +161,10 @@ function renderMobileCard(item) {
       </div>
       <div class="mt-2 grid grid-cols-4 gap-1.5">
         ${MOBILE_COLUMNS.map(c => {
-          const q = item.quantities[c.key]; const on = q > 0;
-          return `<div class="rounded-lg border p-1.5 text-center ${on ? 'border-indigo-200 bg-indigo-50' : 'border-gray-100 bg-gray-50'}">
+          const q = item.quantities[c.key]; const on = q > 0; const neg = q < 0;
+          return `<div class="rounded-lg border p-1.5 text-center ${neg ? 'border-red-200 bg-red-50' : on ? 'border-indigo-200 bg-indigo-50' : 'border-gray-100 bg-gray-50'}">
             <span class="block text-[9px] text-gray-500">${c.label}</span>
-            <b class="block text-[11px] ${on ? 'text-indigo-800' : 'text-gray-400'}">${mobileFormat(q)}</b>
+            <b class="block text-[11px] ${neg ? 'text-red-700' : on ? 'text-indigo-800' : 'text-gray-400'}">${mobileFormat(q)}</b>
           </div>`;
         }).join('')}
       </div>

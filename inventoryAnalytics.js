@@ -101,10 +101,10 @@ export function computeInventoryAnalytics(raw = []) {
   const warehouseBreakdown = ACTIVE_WAREHOUSES.map(w => {
     const qty=rows.reduce((s,r)=>s+r.wh[w.property],0), value=rows.reduce((s,r)=>s+r.wh[w.property]*r.rate,0);
     return { warehouseKey:w.key,label:w.label,short:w.short,totalQty:qty,totalValue:value,
-      skuCount:itemList.filter(i=>i.whTotals[w.property]>0).length,percentQty:percent(qty,totalQty),percentValue:percent(value,totalValue) };
+      skuCount:itemList.filter(i=>i.whTotals[w.property]!==0).length,percentQty:percent(qty,totalQty),percentValue:percent(value,totalValue) };
   });
   let itemsInMultipleWarehouses=0, itemsInSingleWarehouse=0, itemsInZeroWarehouses=0;
-  itemList.forEach(item=>{const count=ACTIVE_WAREHOUSES.filter(w=>item.whTotals[w.property]>0).length;if(count>1)itemsInMultipleWarehouses++;else if(count===1)itemsInSingleWarehouse++;else itemsInZeroWarehouses++;});
+  itemList.forEach(item=>{const count=ACTIVE_WAREHOUSES.filter(w=>item.whTotals[w.property]!==0).length;if(count>1)itemsInMultipleWarehouses++;else if(count===1)itemsInSingleWarehouse++;else itemsInZeroWarehouses++;});
   warehouseBreakdown.itemsInMultipleWarehouses=itemsInMultipleWarehouses;
   warehouseBreakdown.itemsInSingleWarehouse=itemsInSingleWarehouse;
   warehouseBreakdown.itemsInZeroWarehouses=itemsInZeroWarehouses;
@@ -137,7 +137,7 @@ export function computeInventoryAnalytics(raw = []) {
   const summaries=itemList.map(item=>({itemCode:item.itemCode,itemName:item.itemName,totalQty:item.activeQty,totalValue:item.activeValue,weightedAvgRate:item.weightedAvgRate}));
   const topItems={topByValue:cap([...summaries].sort((a,b)=>b.totalValue-a.totalValue||b.totalQty-a.totalQty),20),topByQuantity:cap([...summaries].sort((a,b)=>b.totalQty-a.totalQty||b.totalValue-a.totalValue),20)};
 
-  const negativeItems=itemList.filter(i=>i.totalQty<0), duplicateNames=new Map(), duplicateCodes=new Map();
+  const negativeItems=itemList.filter(i=>i.activeQty<0||i.totalQty<0), duplicateNames=new Map(), duplicateCodes=new Map();
   itemList.forEach(item=>{if(item.itemName)duplicateNames.set(item.itemName,[...(duplicateNames.get(item.itemName)||[]),item.itemCode]);duplicateCodes.set(item.itemCode,[...new Set([...(duplicateCodes.get(item.itemCode)||[]),...item.batches.map(r=>r.itemName).filter(Boolean)])]);});
   const priceAnomalies=itemList.map(item=>{if(!item.weightedAvgRate)return null;const outliers=item.batches.filter(r=>Math.abs(r.rate-item.weightedAvgRate)/Math.abs(item.weightedAvgRate)>.2).map(r=>({batch:r.batch,rate:r.rate,deviationPercent:percent(Math.abs(r.rate-item.weightedAvgRate),Math.abs(item.weightedAvgRate))}));return outliers.length?{itemCode:item.itemCode,itemName:item.itemName,weightedAvgRate:item.weightedAvgRate,outliers}:null;}).filter(Boolean);
   const stockHealth={
