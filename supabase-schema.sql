@@ -128,3 +128,70 @@ exception
   when duplicate_object then null;
 end;
 $$;
+
+-- ==================== GENERATED DOCUMENTS ====================
+-- Used by DocumentGenerator.html (Receipts, Quotations, Samsung EMI Quotes).
+
+create table if not exists public.generated_documents (
+  id text primary key,
+  doc_type text not null,
+  voucher text not null,
+  branch text,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.set_generated_documents_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_generated_documents_updated_at on public.generated_documents;
+create trigger trg_generated_documents_updated_at
+  before insert or update on public.generated_documents
+  for each row execute function public.set_generated_documents_updated_at();
+
+alter table public.generated_documents enable row level security;
+
+drop policy if exists "generated_documents_read" on public.generated_documents;
+create policy "generated_documents_read"
+  on public.generated_documents
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "generated_documents_insert" on public.generated_documents;
+create policy "generated_documents_insert"
+  on public.generated_documents
+  for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "generated_documents_update" on public.generated_documents;
+create policy "generated_documents_update"
+  on public.generated_documents
+  for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "generated_documents_delete" on public.generated_documents;
+create policy "generated_documents_delete"
+  on public.generated_documents
+  for delete
+  to anon, authenticated
+  using (true);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.generated_documents;
+exception
+  when duplicate_object then null;
+end;
+$$;
