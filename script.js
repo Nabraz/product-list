@@ -1,11 +1,18 @@
 /* Inventory & Catalog Alpine component. */
-let brandChartInstance = null, typeChartInstance = null, priceRangeChartInstance = null, valueByBrandChartInstance = null;
+let metricsCharts = [];
 const ACTIVE_PHYSICAL_WAREHOUSES = [
     { key: 'CITY CENTER WAREHOUSE', label: 'City Center Warehouse' },
     { key: 'Jawalakhel A', label: 'Apple Store JWL' },
     { key: 'Jawalakhel B', label: 'LMC' },
     { key: 'NEW ROAD WAREHOUSE', label: 'New Road Warehouse' }
 ];
+
+function getVatMultiplierForRow(row) {
+    if (window.AppCore && typeof window.AppCore.getVatMultiplier === 'function') {
+        return window.AppCore.getVatMultiplier(row);
+    }
+    return 1.0;
+}
 
 // Install the replacement Mobile view after document markup is available.
 // This dynamic load leaves the existing analytics module unchanged.
@@ -23,7 +30,8 @@ function catalogApp() {
         inventoryAnalytics: null, analyticsEngine: null,
         loading: false, loadingSecondHand: false, loadingPhysicalStock: false,
         lastSynced: '', lastSyncedSecondHand: '', lastSyncedPhysicalStock: '', stockSyncError: '',
-        activeTab: 'summary', showAllPrices: false, showNav: true, lastScrollY: 0,
+        activeTab: 'summary', showNav: true, lastScrollY: 0,
+        metricsWarehouse: 'ALL',
         cacheKeys: {
             secondHandData: 'catalog_secondhand_data', secondHandTime: 'catalog_secondhand_time',
             physicalStockData: 'catalog_physicalstock_data', physicalStockTime: 'catalog_physicalstock_time',
@@ -64,9 +72,16 @@ function catalogApp() {
                 this.fetchPhysicalStockData(false);
             }
             if (this.activeTab === 'analytics') setTimeout(() => this.renderCharts(), 150);
+            window.addEventListener('pranish-theme-change', () => {
+                if (this.activeTab === 'analytics') this.renderCharts();
+            });
+        },
+        setMetricsWarehouse(whKey) {
+            this.metricsWarehouse = whKey || 'ALL';
+            this.refreshInventoryAnalytics();
+            if (this.activeTab === 'analytics') setTimeout(() => this.renderCharts(), 60);
         },
         handleScroll() { const y = window.scrollY; this.showNav = !(y > this.lastScrollY && y > 60); this.lastScrollY = y; },
-        toggleAllPrices() { this.showAllPrices = !this.showAllPrices; },
         switchTab(tab) { this.activeTab = tab; if (tab === 'analytics') setTimeout(() => this.renderCharts(), 150); },
 
         loadAllCaches() {
@@ -112,11 +127,12 @@ function catalogApp() {
         savePhysicalStockToCache(data, syncedAt) {
             const timestamp = syncedAt || new Date().toISOString();
             try {
-                const serialized = JSON.stringify(data);
-                localStorage.setItem(this.cacheKeys.physicalStockData, serialized);
+                // PhysicalStockSync persists the canonical cache key; only mirror if sync service didn't.
+                if (!window.PhysicalStockSync) {
+                    localStorage.setItem(this.cacheKeys.physicalStockData, JSON.stringify(data));
+                }
                 localStorage.setItem(this.cacheKeys.physicalStockTime, timestamp);
                 localStorage.setItem(this.cacheKeys.globalTime, timestamp);
-                try { localStorage.setItem('inv_scan_products', serialized); } catch (mirrorError) { console.warn('Unable to mirror physical stock cache to inv_scan_products:', mirrorError); }
             } catch (error) { console.error('Unable to save physical stock cache:', error); }
             this.lastSyncedPhysicalStock = this.formatSyncTime(timestamp);
             this.lastSynced = this.lastSyncedPhysicalStock;
@@ -166,9 +182,10 @@ function catalogApp() {
                 this.secondHandProducts = [created, ...this.secondHandProducts.filter(p => p.id !== created.id)];
                 this.saveSecondHandToCache(this.secondHandProducts);
                 this.shModalOpen = false;
+                window.AppUI?.toast('Device added to inventory.', 'success');
             } catch (error) {
                 console.error('Error adding second-hand device:', error);
-                this.shError = `Failed to save device: ${error.message}`;
+                this.shError = `Failed to save device: ${window.AppCore ? window.AppCore.normalizeError(error) : error.message}`;
             } finally {
                 this.shSaving = false;
             }
@@ -213,16 +230,24 @@ function catalogApp() {
                 this.saveSecondHandToCache(this.secondHandProducts);
                 this.shSoldModalOpen = false;
                 this.shSoldTarget = null;
+                window.AppUI?.toast('Device marked as sold.', 'success');
             } catch (error) {
                 console.error('Error marking device as sold:', error);
-                this.shError = `Failed to mark sold: ${error.message}`;
+                this.shError = `Failed to mark sold: ${window.AppCore ? window.AppCore.normalizeError(error) : error.message}`;
             } finally {
                 this.shSoldSaving = false;
             }
         },
         async restoreSecondHandDevice(item) {
             if (!item || !item.id) return;
-            if (!confirm(`Mark "${item.productName}" as Available again?`)) return;
+            const ok = window.AppUI?.confirm
+                ? await window.AppUI.confirm({
+                    title: 'Restore device',
+                    message: `Mark "${item.productName}" as Available again?`,
+                    confirmLabel: 'Restore'
+                })
+                : confirm(`Mark "${item.productName}" as Available again?`);
+            if (!ok) return;
             if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
                 this.shError = 'Supabase is not available. Please check your connection.';
                 return;
@@ -233,16 +258,25 @@ function catalogApp() {
                 const updated = await window.SecondHandCloud.markAvailable(item.id);
                 this.secondHandProducts = this.secondHandProducts.map(p => p.id === updated.id ? updated : p);
                 this.saveSecondHandToCache(this.secondHandProducts);
+                window.AppUI?.toast('Device restored to available stock.', 'success');
             } catch (error) {
                 console.error('Error restoring device:', error);
-                this.shError = `Failed to restore device: ${error.message}`;
+                this.shError = `Failed to restore device: ${window.AppCore ? window.AppCore.normalizeError(error) : error.message}`;
             } finally {
                 this.shDeletingId = null;
             }
         },
         async deleteSecondHandDevice(item) {
             if (!item || !item.id) return;
-            if (!confirm(`Delete "${item.productName}"? This will remove it from Supabase for all devices.`)) return;
+            const ok = window.AppUI?.confirm
+                ? await window.AppUI.confirm({
+                    title: 'Delete device',
+                    message: `Delete "${item.productName}"? This removes it from Supabase for all devices.`,
+                    confirmLabel: 'Delete',
+                    danger: true
+                })
+                : confirm(`Delete "${item.productName}"? This will remove it from Supabase for all devices.`);
+            if (!ok) return;
             if (!window.SecondHandCloud || !window.SecondHandCloud.isConfigured()) {
                 this.shError = 'Supabase is not available. Please check your connection.';
                 return;
@@ -253,9 +287,10 @@ function catalogApp() {
                 await window.SecondHandCloud.deleteDevice(item.id);
                 this.secondHandProducts = this.secondHandProducts.filter(p => p.id !== item.id);
                 this.saveSecondHandToCache(this.secondHandProducts);
+                window.AppUI?.toast('Device deleted.', 'success');
             } catch (error) {
                 console.error('Error deleting second-hand device:', error);
-                this.shError = `Failed to delete device: ${error.message}`;
+                this.shError = `Failed to delete device: ${window.AppCore ? window.AppCore.normalizeError(error) : error.message}`;
             } finally {
                 this.shDeletingId = null;
             }
@@ -275,7 +310,7 @@ function catalogApp() {
                 this.saveSecondHandToCache(this.secondHandProducts);
             } catch (error) {
                 console.error('Error loading second-hand devices from Supabase:', error);
-                this.shError = `Second hand sync failed: ${error.message}`;
+                this.shError = `Second hand sync failed: ${window.AppCore ? window.AppCore.normalizeError(error) : error.message}`;
             } finally {
                 this.loadingSecondHand = false;
                 this.checkOverallLoading();
@@ -299,7 +334,7 @@ function catalogApp() {
                     if (this.activeTab === 'analytics') setTimeout(() => this.renderCharts(), 100);
                 })
                 .catch(error => {
-                    this.stockSyncError = `Stock sync failed: ${error.message}`;
+                    this.stockSyncError = `Stock sync failed: ${window.AppCore ? window.AppCore.normalizeError(error) : error.message}`;
                     console.error('Unable to sync physical stock:', error);
                 })
                 .finally(() => {
@@ -337,7 +372,9 @@ function catalogApp() {
                 if(!row)return;
                 const code=String(row['ITEM CODE']||row.itemCode||'').trim(),name=String(row['ITEM NAME']||row.productName||'Unnamed item').trim();
                 const key=code||name;
-                const category=String(row.CATEGORY||row.category||'').trim(),mainGroup=String(row['MAIN GROUP']||row.mainGroup||'').trim(),supplier=String(row.SUPPLIER||row.supplier||'').trim(),rate=this.parseNum(row.RATE??row.rate);
+                const category=String(row.CATEGORY||row.category||'').trim(),mainGroup=String(row['MAIN GROUP']||row.mainGroup||'').trim(),supplier=String(row.SUPPLIER||row.supplier||'').trim();
+                const vatMult=this.analyticsEngine?.getVatMultiplier?this.analyticsEngine.getVatMultiplier(row):getVatMultiplierForRow(row);
+                const rate=this.parseNum(row.RATE??row.rate)*vatMult;
                 let rowQty=0,rowValue=0,hasNegative=false;
                 ACTIVE_PHYSICAL_WAREHOUSES.forEach(w=>{const quantity=this.parseNum(row[w.key]),value=quantity*rate,branch=branches.get(w.key);rowQty+=quantity;rowValue+=value;branch.quantity+=quantity;branch.value+=value;
                     if(quantity!==0){branch.batchCount++;branch.itemQty.set(key,(branch.itemQty.get(key)||0)+quantity);if(category)add(branchCategoryMap,`${w.key}\0${category}`,category,code,quantity,value);if(mainGroup)add(branchGroupMap,`${w.key}\0${mainGroup}`,mainGroup,code,quantity,value);}
@@ -357,31 +394,371 @@ function catalogApp() {
                 negativeBalances:negativeBalances.sort((a,b)=>a.quantity-b.quantity),topProducts:[...itemMap.values()].sort((a,b)=>b.quantity-a.quantity||b.value-a.value).slice(0,20)};
             this._physicalStockReportSource=this.physicalStockProducts;this._physicalStockReportCache=report;return report;
         },
-        refreshInventoryAnalytics() { if(!this.analyticsEngine)return;try{this.inventoryAnalytics=this.analyticsEngine.computeInventoryAnalytics(this.physicalStockProducts);this.renderEnhancedDashboard();}catch(error){console.error('Error computing inventory analytics:',error);} },
+        refreshInventoryAnalytics() {
+            if (!this.analyticsEngine) return;
+            try {
+                const opts = this.metricsWarehouse && this.metricsWarehouse !== 'ALL'
+                    ? { warehouseKey: this.metricsWarehouse }
+                    : {};
+                this.inventoryAnalytics = this.analyticsEngine.computeInventoryAnalytics(this.physicalStockProducts, opts);
+                this.renderEnhancedDashboard();
+            } catch (error) { console.error('Error computing inventory analytics:', error); }
+        },
         escapeDashboard(value) { return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); },
         fmtDashboard(value,decimals=0) { return this.analyticsEngine?this.analyticsEngine.formatNumber(value,decimals):this.parseNum(value).toLocaleString('en-IN',{maximumFractionDigits:decimals}); },
         moneyDashboard(value) { return this.analyticsEngine?this.analyticsEngine.formatMoney(value):this.formatStockValue(value); },
         renderEnhancedDashboard() {
-            const a=this.inventoryAnalytics;if(!a)return;const money=v=>this.moneyDashboard(v),num=v=>this.fmtDashboard(v),esc=v=>this.escapeDashboard(v);
-            const card=(title,value,color='blue')=>`<div class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm"><p class="text-[9px] uppercase font-semibold text-gray-500">${title}</p><p class="mt-1 text-base font-extrabold text-${color}-700 break-words">${value}</p></div>`;
+            const a=this.inventoryAnalytics;if(!a)return;
+            const money=v=>this.moneyDashboard(v),num=v=>this.fmtDashboard(v),esc=v=>this.escapeDashboard(v);
+            const compactMoney=v=>{
+                const n=Math.abs(this.parseNum(v));
+                const sign=this.parseNum(v)<0?'-':'';
+                if(n>=1e7)return `${sign}Rs. ${(n/1e7).toFixed(2)} Cr`;
+                if(n>=1e5)return `${sign}Rs. ${(n/1e5).toFixed(2)} L`;
+                if(n>=1e3)return `${sign}Rs. ${(n/1e3).toFixed(1)}k`;
+                return `${sign}Rs. ${n.toFixed(0)}`;
+            };
             const list=(items,render,empty='No data available.')=>items.length?items.map(render).join(''):`<p class="p-3 text-xs text-gray-500">${empty}</p>`;
+            const kpiCard=(label,value,sub,accent='#2563eb')=>`<div class="mx-kpi" style="--kpi-accent:${accent}"><span class="mx-kpi-label">${esc(label)}</span><strong class="mx-kpi-val">${value}</strong>${sub?`<span class="mx-kpi-sub">${sub}</span>`:''}</div>`;
+            const colorClassMap = { blue: 'text-blue-700', emerald: 'text-emerald-700', orange: 'text-orange-700', indigo: 'text-indigo-700', red: 'text-red-700' };
+            const card=(title,value,color='blue')=>`<div class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm"><p class="text-[10px] uppercase font-semibold text-gray-600">${title}</p><p class="mt-1 text-base font-extrabold ${colorClassMap[color] || 'text-blue-700'} break-words">${value}</p></div>`;
+
             const summary=document.querySelector('.summary-layout');
-            if(summary){summary.innerHTML=`<div class="space-y-3 min-w-0"><div><h2 class="text-lg font-extrabold text-gray-900">Physical Stock Overview</h2><p class="text-[10px] text-gray-500">Active warehouses only · ${num(a.globalStats.totalBatches)} batch records</p></div><div class="grid grid-cols-2 gap-2">${card('Unique SKUs',num(a.globalStats.totalSKUs))}${card('Net Stock Quantity',`${num(a.globalStats.totalQty)} units`,'emerald')}${card('Inventory Value',money(a.globalStats.totalValue),'orange')}${card('Weighted Avg. Rate',money(a.globalStats.weightedAvgRate),'indigo')}</div><section class="bg-gray-50 rounded-xl p-3"><h3 class="font-bold text-sm mb-2">Stock by Active Warehouse</h3><div class="grid grid-cols-2 gap-2">${a.warehouseBreakdown.map(w=>`<article class="rounded-xl border bg-white p-3"><b class="text-xs">${esc(w.label)}</b><p class="mt-1 text-sm font-bold text-indigo-700">${num(w.totalQty)} units</p><p class="text-[11px] text-gray-600">${money(w.totalValue)}</p><p class="text-[10px] text-gray-500">${num(w.skuCount)} SKUs · ${num(w.percentQty,1)}%</p></article>`).join('')}</div><p class="mt-2 text-[10px] text-gray-500">${num(a.warehouseBreakdown.itemsInMultipleWarehouses)} in multiple warehouses · ${num(a.warehouseBreakdown.itemsInSingleWarehouse)} in one · ${num(a.warehouseBreakdown.itemsInZeroWarehouses)} with zero active stock</p></section><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Highest Value Items</h3>${list(a.topItems.topByValue.slice(0,10),(item,index)=>`<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 px-3 py-2 border-b"><span class="text-[10px] text-gray-400">${index+1}</span><div class="min-w-0"><b class="block text-xs break-words">${esc(item.itemName)}</b><span class="text-[10px] font-mono text-gray-500 break-all">${esc(item.itemCode)}</span></div><div class="text-right text-xs"><b>${num(item.totalQty)}</b><span class="block text-[10px] text-emerald-700">${money(item.totalValue)}</span></div></div>` )}</section><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Stock Health Alerts · ${num(a.alerts.length)}</h3>${list(a.alerts.slice(0,15),alert=>`<article class="p-3 border-b"><div class="flex justify-between gap-2"><b class="text-[10px] ${alert.severity==='HIGH'?'text-red-700':alert.severity==='MEDIUM'?'text-amber-700':'text-gray-600'}">${esc(alert.severity)} · ${esc(alert.type)}</b><span class="font-mono text-[10px]">${esc(alert.itemCode)}</span></div><p class="mt-1 text-xs">${esc(alert.itemName)}</p><p class="text-[10px] text-gray-500">${esc(alert.message)}</p></article>`,'No stock alerts.')}</section><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Data Quality Checks</h3>${a.dataQualityReport.checks.map(check=>`<div class="flex justify-between gap-2 px-3 py-2 border-b"><span class="text-[10px]">${esc(check.name)}</span><b class="text-[10px] ${check.status==='PASS'?'text-emerald-700':'text-amber-700'}">${esc(check.status)} · ${num(check.count)}</b></div>`).join('')}</section></div>`;}
+            if(summary){
+                summary.innerHTML=`<div class="space-y-3 min-w-0">
+                  <div><h2 class="text-lg font-extrabold text-gray-900">Physical Stock Overview</h2><p class="text-[11px] text-gray-500">${num(a.globalStats.totalBatches)} batches</p></div>
+                  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    ${card('Unique SKUs',num(a.globalStats.totalSKUs))}
+                    ${card('Net Qty',`${num(a.globalStats.totalQty)} units`,'emerald')}
+                    ${card('Inventory Value',money(a.globalStats.totalValue),'orange')}
+                    ${card('Avg. Rate',money(a.globalStats.weightedAvgRate),'indigo')}
+                  </div>
+                  <section class="bg-gray-50 rounded-xl p-3 border border-gray-200">
+                    <h3 class="font-bold text-sm mb-2">Stock by Branch</h3>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${a.warehouseBreakdown.map(w=>`<article class="rounded-xl border border-gray-200 bg-white p-3"><b class="text-xs">${esc(w.label)}</b><p class="mt-1 text-sm font-bold text-indigo-700">${num(w.totalQty)} units</p><p class="text-[11px] font-semibold text-gray-700">${money(w.totalValue)}</p><p class="text-[10px] text-gray-500">${num(w.skuCount)} SKUs · ${num(w.percentQty,1)}%</p></article>`).join('')}</div>
+                  </section>
+                  <section class="bg-white border border-gray-200 rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b border-gray-200">Highest Value Items</h3>${list(a.topItems.topByValue.slice(0,12),(item,index)=>`<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 px-3 py-2 border-b border-gray-200"><span class="text-[10px] text-gray-500 w-5">${index+1}</span><div class="min-w-0"><b class="block text-xs break-words">${esc(item.itemName)}</b><span class="text-[10px] font-mono text-gray-500 break-all">${esc(item.itemCode)}</span></div><div class="text-right text-xs whitespace-nowrap"><b>${num(item.totalQty)} pcs</b><span class="block text-[10px] text-emerald-700 font-semibold">${money(item.totalValue)}</span></div></div>` )}</section>
+                  <section class="bg-white border border-gray-200 rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b border-gray-200">Stock Health Alerts · ${num(a.alerts.length)}</h3>${list(a.alerts.slice(0,15),alert=>`<article class="p-3 border-b border-gray-200"><div class="flex justify-between gap-2"><b class="text-[10px] ${alert.severity==='HIGH'?'text-red-700':alert.severity==='MEDIUM'?'text-amber-700':'text-gray-600'}">${esc(alert.severity)} · ${esc(alert.type)}</b><span class="font-mono text-[10px]">${esc(alert.itemCode)}</span></div><p class="mt-1 text-xs font-semibold">${esc(alert.itemName)}</p><p class="text-[11px] text-gray-500">${esc(alert.message)}</p></article>`,'No stock alerts.')}</section>
+                  <section class="bg-white border border-gray-200 rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b border-gray-200">Data Quality Checks</h3>${a.dataQualityReport.checks.map(check=>`<div class="flex justify-between gap-2 px-3 py-2 border-b border-gray-200"><span class="text-xs">${esc(check.name)}</span><b class="text-xs ${check.status==='PASS'?'text-emerald-700':'text-amber-700'}">${esc(check.status)} · ${num(check.count)}</b></div>`).join('')}</section>
+                </div>`;
+            }
+
             const metrics=document.querySelector('.analytics-layout');
-            if(metrics){metrics.innerHTML=`<div class="space-y-3 min-w-0"><div><h2 class="text-lg font-extrabold text-gray-900">Inventory Metrics</h2><p class="text-[10px] text-gray-500">Only City Center, Apple Store JWL, LMC, and New Road Warehouse.</p></div><div class="grid grid-cols-2 gap-2">${card('Active SKUs',num(a.globalStats.totalSKUs))}${card('Active Quantity',`${num(a.globalStats.totalQty)} units`,'emerald')}${card('Active Stock Value',money(a.globalStats.totalValue),'orange')}${card('Negative Batch Records',num(this.physicalStockReport.totals.negativeBatchCount),'red')}</div><div class="analytics-charts grid grid-cols-1 gap-3 lg:grid-cols-2"><section class="bg-white p-3 rounded-xl shadow-sm min-w-0"><h3 class="font-bold text-xs mb-2">Quantity by Active Warehouse</h3><canvas id="brandChart"></canvas></section><section class="bg-white p-3 rounded-xl shadow-sm min-w-0"><h3 class="font-bold text-xs mb-2">Value by Active Warehouse</h3><canvas id="valueByBrandChart"></canvas></section><section class="bg-white p-3 rounded-xl shadow-sm min-w-0"><h3 class="font-bold text-xs mb-2">Top Categories by Quantity</h3><canvas id="typeChart"></canvas></section><section class="bg-white p-3 rounded-xl shadow-sm min-w-0"><h3 class="font-bold text-xs mb-2">Top Main Groups by Quantity</h3><canvas id="priceRangeChart"></canvas></section></div><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Category Breakdown</h3>${list(a.categoryBreakdown.slice(0,10),x=>`<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 border-b"><div><b class="text-xs break-words">${esc(x.category)}</b><p class="text-[10px] text-gray-500">${num(x.skuCount)} SKUs · ${num(x.percentValue,1)}%</p></div><div class="text-right text-xs"><b>${num(x.totalQty)}</b><span class="block text-[10px]">${money(x.totalValue)}</span></div></div>`)}</section><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Supplier Leaderboard</h3>${list(a.supplierBreakdown.slice(0,10),x=>`<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 border-b"><div><b class="text-xs break-words">${esc(x.supplier)}</b><p class="text-[10px] text-gray-500">${num(x.skuCount)} SKUs</p></div><div class="text-right text-xs"><b>${money(x.totalValue)}</b><span class="block text-[10px]">${num(x.totalQty)} units</span></div></div>`)}</section><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Batch Vintage</h3><div class="grid grid-cols-2 gap-2 p-3">${['OP','PI','PERI','OTHER'].map(key=>`<article class="rounded-lg bg-gray-50 p-2"><b class="text-xs">${key}</b><p class="text-xs">${num(a.batchVintage[key].qty)} units</p><p class="text-[10px] text-gray-500">${num(a.batchVintage[key].percentQty,1)}% · ${money(a.batchVintage[key].value)}</p></article>`).join('')}</div></section><section class="bg-white border rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b">Stock Health</h3><div class="grid grid-cols-2 gap-2 p-3">${[['Negative stock',a.stockHealth.negativeStock.length],['Zero-rate stock',a.stockHealth.zeroRateWithStock.length],['Price anomalies',a.stockHealth.priceAnomalies.length],['Missing supplier',a.stockHealth.missingSupplier.length],['Missing category',a.stockHealth.missingCategory.length],['Duplicate names',a.stockHealth.duplicateNames.length]].map(([label,count])=>`<article class="rounded-lg bg-gray-50 p-2"><span class="text-[10px] text-gray-500">${label}</span><b class="block text-sm">${num(count)}</b></article>`).join('')}</div></section></div>`;if(this.activeTab==='analytics')setTimeout(()=>this.renderCharts(),50);}
+            if(metrics){
+                const vb=a.vatBreakdown;
+                const al=a.alertSeveritySummary;
+                const dq=a.dataQualityReport;
+                const activeWh=this.metricsWarehouse||'ALL';
+                const whButtons=[{key:'ALL',label:'All 4 Branches'},...ACTIVE_PHYSICAL_WAREHOUSES.map(w=>({key:w.key,label:w.label.replace(' Warehouse','')}))];
+                const heatmapRows=a.categoryWarehouseHeatmap.slice(0,14);
+                const maxHeatVal=Math.max(1,...heatmapRows.flatMap(r=>[r.CityCenter,r.JwlA,r.JwlB,r.NewRoad].map(v=>Math.max(0,v))));
+                const heatCell=q=>{
+                    const intensity=q>0?Math.min(0.85,Math.max(0.08,Math.sqrt(q/maxHeatVal)*0.82)):0;
+                    const bg=q<0?'rgba(239,68,68,0.22)':q>0?`rgba(37,99,235,${intensity.toFixed(2)})`:'transparent';
+                    const color=q>0&&intensity>0.48?'#ffffff':'inherit';
+                    return `<td style="background:${bg};color:${color};font-weight:${q!==0?'700':'400'}">${q===0?'–':num(q)}</td>`;
+                };
+                const topSupMax=Math.max(1,...a.supplierBreakdown.slice(0,12).map(s=>s.totalValue));
+                const dqTotal=Math.max(1,dq.passCount+dq.warnCount);
+                const dqPct=Math.round((dq.passCount/dqTotal)*100);
+
+                metrics.innerHTML=`<div class="mx-shell">
+                  <div class="mx-hero">
+                    <div class="mx-hero-top">
+                      <div>
+                        <h2>Inventory Metrics</h2>
+                        <p>${activeWh==='ALL'?'All branches':esc(ACTIVE_PHYSICAL_WAREHOUSES.find(w=>w.key===activeWh)?.label||activeWh)} · ${num(a.globalStats.totalBatches)} batches</p>
+                      </div>
+                    </div>
+                    <div class="mx-filter-bar" role="group" aria-label="Filter metrics by warehouse">
+                      ${whButtons.map(b=>`<button type="button" class="mx-filter-pill${activeWh===b.key?' is-active':''}" data-mx-wh="${esc(b.key)}">${esc(b.label)}</button>`).join('')}
+                    </div>
+                  </div>
+
+                  <div class="mx-kpi-grid">
+                    ${kpiCard('Unique SKUs',num(a.globalStats.totalSKUs),`${num(a.warehouseBreakdown.itemsInMultipleWarehouses)} multi-branch`,'#2563eb')}
+                    ${kpiCard('Net Units',num(a.globalStats.totalQty),`${num(vb.highValue.qty)} devices · ${num(vb.accessories.qty)} acc`,'#059669')}
+                    ${kpiCard('Inventory Value',compactMoney(a.globalStats.totalValue),money(a.globalStats.totalValue),'#7c3aed')}
+                    ${kpiCard('Device Share',`${num(vb.highValue.percentValue,1)}%`,compactMoney(vb.highValue.adjustedValue),'#ea580c')}
+                    ${kpiCard('Avg Rate',compactMoney(a.globalStats.weightedAvgRate),`Top 5 suppliers ${num(a.supplierBreakdown.top5ConcentrationPercent,1)}%`,'#0891b2')}
+                    ${kpiCard('Alerts',num(al.total),`${num(al.HIGH)} high · ${num(al.MEDIUM)} med`,al.HIGH>0?'#dc2626':'#059669')}
+                  </div>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Warehouse Value Mix</h3></div>
+                      <div class="mx-chart-box"><canvas id="mxWhValueChart"></canvas></div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Devices vs Accessories</h3></div>
+                      <div class="mx-chart-box"><canvas id="mxVatSplitChart"></canvas></div>
+                    </section>
+                  </div>
+
+                  <div class="mx-grid-3">
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Branch Unit Share</h3></div>
+                      <div class="mx-chart-box is-short"><canvas id="mxWhQtyChart"></canvas></div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Batch Vintage</h3></div>
+                      <div class="mx-chart-box is-short"><canvas id="mxVintageChart"></canvas></div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Batch Depth</h3></div>
+                      <div class="mx-chart-box is-short"><canvas id="mxBatchDepthChart"></canvas></div>
+                    </section>
+                  </div>
+
+                  <section class="mx-card">
+                    <div class="mx-card-head"><h3 class="mx-card-title">Pareto — Top 20 SKUs</h3></div>
+                    <div class="mx-chart-box is-tall"><canvas id="mxParetoChart"></canvas></div>
+                  </section>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Top 10 Categories</h3></div>
+                      <div class="mx-chart-box is-tall"><canvas id="mxCategoryChart"></canvas></div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Top 10 Brands</h3></div>
+                      <div class="mx-chart-box is-tall"><canvas id="mxBrandChart"></canvas></div>
+                    </section>
+                  </div>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Price Tiers</h3></div>
+                      <div class="mx-chart-box"><canvas id="mxPriceTierChart"></canvas></div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Health Alerts</h3></div>
+                      <div class="mx-chart-box"><canvas id="mxAlertsChart"></canvas></div>
+                    </section>
+                  </div>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Top 10 Main Groups</h3></div>
+                      <div class="mx-chart-box"><canvas id="mxGroupChart"></canvas></div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Top Suppliers</h3><span class="ds-badge ds-badge-default">Top 5: ${num(a.supplierBreakdown.top5ConcentrationPercent,1)}%</span></div>
+                      <div class="mx-bar-list">
+                        ${list(a.supplierBreakdown.slice(0,10),x=>`<div class="mx-bar-row"><div class="mx-bar-meta"><span class="font-semibold truncate">${esc(x.supplier)}</span><span class="font-mono whitespace-nowrap">${compactMoney(x.totalValue)} · ${num(x.percentValue,1)}%</span></div><div class="mx-bar-track"><div class="mx-bar-fill" style="width:${Math.max(2,(x.totalValue/topSupMax)*100).toFixed(1)}%"></div></div></div>`)}
+                      </div>
+                    </section>
+                  </div>
+
+                  <section class="mx-card">
+                    <div class="mx-card-head"><h3 class="mx-card-title">Category × Branch Heatmap</h3></div>
+                    <div class="mx-heatmap-wrap">
+                      <table class="mx-heatmap">
+                        <thead><tr><th>Category</th><th>City Center</th><th>Apple Store JWL</th><th>LMC</th><th>New Road</th><th>Total Qty</th><th>Value</th></tr></thead>
+                        <tbody>
+                          ${heatmapRows.map(r=>`<tr><td title="${esc(r.category)}">${esc(r.category)}</td>${heatCell(r.CityCenter)}${heatCell(r.JwlA)}${heatCell(r.JwlB)}${heatCell(r.NewRoad)}<td class="font-bold">${num(r.totalQty)}</td><td class="font-mono">${compactMoney(r.totalValue)}</td></tr>`).join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Data Quality</h3><span class="ds-badge ${dqPct>=85?'ds-badge-success':'ds-badge-warning'}">${dqPct}%</span></div>
+                      <div class="mx-bar-track" style="height:10px"><div class="mx-bar-fill" style="width:${dqPct}%;background:linear-gradient(90deg,#10b981,#059669)"></div></div>
+                      <div class="space-y-1.5 text-xs">${dq.checks.map(c=>`<div class="flex justify-between gap-2 py-1 border-b border-gray-200"><span>${esc(c.name)}</span><span class="ds-badge ${c.status==='PASS'?'ds-badge-success':'ds-badge-warning'}">${c.status} · ${num(c.count)}</span></div>`).join('')}</div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head"><h3 class="mx-card-title">Branch Health</h3></div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${a.warehouseBreakdown.map(w=>`<article class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs space-y-1"><div class="flex justify-between items-center gap-1"><b>${esc(w.label)}</b><span class="ds-badge ${w.negativeCount?'ds-badge-danger':'ds-badge-success'}">${w.negativeCount?w.negativeCount+' neg':'Clean'}</span></div><div class="text-sm font-extrabold text-indigo-700">${compactMoney(w.totalValue)}</div><div class="text-[11px] text-gray-600">${num(w.totalQty)} units · ${num(w.skuCount)} SKUs</div><div class="text-[10.5px] text-gray-500">Avg rate: ${compactMoney(w.avgUnitRate)} · HV: ${num(w.highValueQty)}</div></article>`).join('')}
+                      </div>
+                    </section>
+                  </div>
+                </div>`;
+
+                metrics.querySelectorAll('[data-mx-wh]').forEach(btn => {
+                    btn.addEventListener('click', () => this.setMetricsWarehouse(btn.dataset.mxWh));
+                });
+                if(this.activeTab==='analytics') setTimeout(()=>this.renderCharts(),50);
+            }
         },
-        renderCharts() {
+        async renderCharts() {
+            if (typeof Chart === 'undefined' && window.AppCore?.loadScript) {
+                try { await window.AppCore.loadScript('https://cdn.jsdelivr.net/npm/chart.js'); } catch (_) { return; }
+            }
             if(typeof Chart==='undefined'||!this.inventoryAnalytics)return;
             try {
-                [brandChartInstance,typeChartInstance,priceRangeChartInstance,valueByBrandChartInstance].forEach(chart=>chart?.destroy());
-                brandChartInstance=typeChartInstance=priceRangeChartInstance=valueByBrandChartInstance=null;
-                const a=this.inventoryAnalytics,palette=['#2563eb','#059669','#f59e0b','#dc2626'];
-                const makeChart=(id,labels,data,color)=>{const canvas=document.getElementById(id);return canvas?new Chart(canvas.getContext('2d'),{type:'bar',data:{labels,datasets:[{data,backgroundColor:color}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}}):null;};
-                brandChartInstance=makeChart('brandChart',a.warehouseBreakdown.map(x=>x.label),a.warehouseBreakdown.map(x=>x.totalQty),palette);
-                valueByBrandChartInstance=makeChart('valueByBrandChart',a.warehouseBreakdown.map(x=>x.label),a.warehouseBreakdown.map(x=>x.totalValue),'#ea580c');
-                const categories=a.categoryBreakdown.slice(0,8),groups=a.mainGroupBreakdown.slice(0,8);
-                typeChartInstance=makeChart('typeChart',categories.map(x=>x.category),categories.map(x=>x.totalQty),palette);
-                priceRangeChartInstance=makeChart('priceRangeChart',groups.map(x=>x.mainGroup),groups.map(x=>x.totalQty),'#0d9488');
+                metricsCharts.forEach(chart => { try { chart?.destroy(); } catch (_) {} });
+                metricsCharts = [];
+
+                const styles = getComputedStyle(document.documentElement);
+                const textColor = styles.getPropertyValue('--ds-chart-text').trim() || '#334155';
+                const gridColor = styles.getPropertyValue('--ds-chart-grid').trim() || 'rgba(148,163,184,0.25)';
+                const tipBg = styles.getPropertyValue('--ds-chart-tooltip-bg').trim() || '#0f172a';
+                const tipTx = styles.getPropertyValue('--ds-chart-tooltip-tx').trim() || '#f8fafc';
+                const palette = ['#2563eb','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#ea580c','#6366f1','#14b8a6','#ef4444'];
+                const compact = v => {
+                    const n = Math.abs(Number(v) || 0);
+                    if (n >= 1e7) return `${(v/1e7).toFixed(1)}Cr`;
+                    if (n >= 1e5) return `${(v/1e5).toFixed(1)}L`;
+                    if (n >= 1e3) return `${(v/1e3).toFixed(0)}k`;
+                    return String(Math.round(v));
+                };
+                const baseOpts = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor, font: { size: 11, weight: '600' } } },
+                        tooltip: { backgroundColor: tipBg, titleColor: tipTx, bodyColor: tipTx, padding: 10, cornerRadius: 8 }
+                    },
+                    scales: {
+                        x: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } },
+                        y: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
+                    }
+                };
+                const reg = (id, config) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    metricsCharts.push(new Chart(el.getContext('2d'), config));
+                };
+
+                const a = this.inventoryAnalytics;
+                const vb = a.vatBreakdown;
+
+                // 1. Stacked Warehouse Value (High-Value x1.13 vs Accessories x1.00)
+                reg('mxWhValueChart', {
+                    type: 'bar',
+                    data: {
+                        labels: a.warehouseBreakdown.map(w => w.short),
+                        datasets: [
+                            { label: 'Devices', data: a.warehouseBreakdown.map(w => w.highValueValue), backgroundColor: '#4f46e5', borderRadius: 6 },
+                            { label: 'Accessories', data: a.warehouseBreakdown.map(w => w.accessoryValue), backgroundColor: '#10b981', borderRadius: 6 }
+                        ]
+                    },
+                    options: { ...baseOpts, scales: { x: { ...baseOpts.scales.x, stacked: true }, y: { ...baseOpts.scales.y, stacked: true, ticks: { ...baseOpts.scales.y.ticks, callback: compact } } } }
+                });
+
+                // 2. High-Value vs Accessories Doughnut
+                reg('mxVatSplitChart', {
+                    type: 'doughnut',
+                    data: {
+                        labels: [`Devices (${vb.highValue.percentValue.toFixed(1)}%)`, `Accessories (${vb.accessories.percentValue.toFixed(1)}%)`],
+                        datasets: [{ data: [vb.highValue.adjustedValue, vb.accessories.adjustedValue], backgroundColor: ['#4f46e5', '#10b981'], borderWidth: 0, hoverOffset: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 11, weight: '600' } } }, tooltip: baseOpts.plugins.tooltip } }
+                });
+
+                // 3. Warehouse Quantity Share Doughnut
+                reg('mxWhQtyChart', {
+                    type: 'doughnut',
+                    data: {
+                        labels: a.warehouseBreakdown.map(w => w.short),
+                        datasets: [{ data: a.warehouseBreakdown.map(w => Math.max(0, w.totalQty)), backgroundColor: ['#2563eb','#10b981','#f59e0b','#8b5cf6'], borderWidth: 0 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 10.5 } } }, tooltip: baseOpts.plugins.tooltip } }
+                });
+
+                // 4. Batch Vintage Polar Area
+                const vKeys = ['OP','PI','PERI','OTHER'];
+                reg('mxVintageChart', {
+                    type: 'doughnut',
+                    data: {
+                        labels: vKeys.map(k => `${k} (${a.batchVintage[k].percentQty.toFixed(0)}%)`),
+                        datasets: [{ data: vKeys.map(k => Math.max(0, a.batchVintage[k].qty)), backgroundColor: ['#f59e0b','#2563eb','#10b981','#94a3b8'], borderWidth: 0 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 10.5 } } }, tooltip: baseOpts.plugins.tooltip } }
+                });
+
+                // 5. SKU Batch Depth Histogram
+                const histKeys = Object.keys(a.batchVintage.batchCountHistogram);
+                reg('mxBatchDepthChart', {
+                    type: 'bar',
+                    data: {
+                        labels: histKeys.map(k => `${k} batch`),
+                        datasets: [{ label: 'SKUs', data: histKeys.map(k => a.batchVintage.batchCountHistogram[k]), backgroundColor: '#06b6d4', borderRadius: 6 }]
+                    },
+                    options: { ...baseOpts, plugins: { ...baseOpts.plugins, legend: { display: false } } }
+                });
+
+                // 6. Pareto Combo Chart (Top 20 SKUs Bar + Cumulative % Line)
+                const pareto = a.topItemsPareto || [];
+                reg('mxParetoChart', {
+                    type: 'bar',
+                    data: {
+                        labels: pareto.map(x => (x.itemName || x.itemCode || '').slice(0, 18)),
+                        datasets: [
+                            { label: 'SKU Value', data: pareto.map(x => x.totalValue), backgroundColor: pareto.map(x => x.isHighValue ? '#2563eb' : '#10b981'), borderRadius: 4, yAxisID: 'y' },
+                            { label: 'Cumulative %', data: pareto.map(x => x.cumulativePercent), type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, pointRadius: 3, borderWidth: 2.5, yAxisID: 'y1' }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: baseOpts.plugins,
+                        scales: {
+                            x: { ticks: { color: textColor, font: { size: 9 }, maxRotation: 45, minRotation: 30 }, grid: { color: gridColor } },
+                            y: { position: 'left', ticks: { color: textColor, font: { size: 10 }, callback: compact }, grid: { color: gridColor } },
+                            y1: { position: 'right', min: 0, max: 100, ticks: { color: '#f59e0b', font: { size: 10 }, callback: v => `${v}%` }, grid: { drawOnChartArea: false } }
+                        }
+                    }
+                });
+
+                // 7. Top 10 Categories by Value
+                const cats = a.categoryBreakdown.slice(0, 10);
+                reg('mxCategoryChart', {
+                    type: 'bar',
+                    data: { labels: cats.map(c => c.category.slice(0, 22)), datasets: [{ label: 'Value', data: cats.map(c => c.totalValue), backgroundColor: palette, borderRadius: 6 }] },
+                    options: { ...baseOpts, indexAxis: 'y', plugins: { ...baseOpts.plugins, legend: { display: false } }, scales: { x: { ...baseOpts.scales.x, ticks: { ...baseOpts.scales.x.ticks, callback: compact } }, y: baseOpts.scales.y } }
+                });
+
+                // 8. Top 10 Brands by Value
+                const brands = a.brandBreakdown.slice(0, 10);
+                reg('mxBrandChart', {
+                    type: 'bar',
+                    data: { labels: brands.map(b => b.brand), datasets: [{ label: 'Value', data: brands.map(b => b.totalValue), backgroundColor: '#8b5cf6', borderRadius: 6 }] },
+                    options: { ...baseOpts, indexAxis: 'y', plugins: { ...baseOpts.plugins, legend: { display: false } }, scales: { x: { ...baseOpts.scales.x, ticks: { ...baseOpts.scales.x.ticks, callback: compact } }, y: baseOpts.scales.y } }
+                });
+
+                // 9. Price Tier Distribution
+                const tiers = a.priceTierBreakdown || [];
+                reg('mxPriceTierChart', {
+                    type: 'bar',
+                    data: {
+                        labels: tiers.map(t => t.label),
+                        datasets: [
+                            { label: 'Total Value', data: tiers.map(t => t.totalValue), backgroundColor: '#2563eb', borderRadius: 6, yAxisID: 'y' },
+                            { label: 'Units', data: tiers.map(t => t.totalQty), type: 'line', borderColor: '#ec4899', backgroundColor: '#ec4899', tension: 0.35, pointRadius: 4, borderWidth: 2, yAxisID: 'y1' }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: baseOpts.plugins,
+                        scales: {
+                            x: baseOpts.scales.x,
+                            y: { position: 'left', ticks: { color: textColor, font: { size: 10 }, callback: compact }, grid: { color: gridColor } },
+                            y1: { position: 'right', ticks: { color: '#ec4899', font: { size: 10 } }, grid: { drawOnChartArea: false } }
+                        }
+                    }
+                });
+
+                // 10. Stock Health Alerts by Type
+                const alertTypes = Object.entries(a.alertSeveritySummary.byType || {}).sort((x, y) => y[1] - x[1]);
+                reg('mxAlertsChart', {
+                    type: 'bar',
+                    data: {
+                        labels: alertTypes.map(([k]) => k.replace(/_/g, ' ')),
+                        datasets: [{ label: 'Count', data: alertTypes.map(([, v]) => v), backgroundColor: alertTypes.map(([k]) => k === 'NEGATIVE' || k === 'PRICE_GAP' ? '#ef4444' : k === 'OUT_OF_STOCK' || k === 'LOW_STOCK' || k === 'CONCENTRATION' ? '#f59e0b' : '#64748b'), borderRadius: 6 }]
+                    },
+                    options: { ...baseOpts, indexAxis: 'y', plugins: { ...baseOpts.plugins, legend: { display: false } } }
+                });
+
+                // 11. Top 10 Main Groups by Value
+                const groups = a.mainGroupBreakdown.slice(0, 10);
+                reg('mxGroupChart', {
+                    type: 'bar',
+                    data: { labels: groups.map(g => g.mainGroup.slice(0, 22)), datasets: [{ label: 'Value', data: groups.map(g => g.totalValue), backgroundColor: '#0d9488', borderRadius: 6 }] },
+                    options: { ...baseOpts, indexAxis: 'y', plugins: { ...baseOpts.plugins, legend: { display: false } }, scales: { x: { ...baseOpts.scales.x, ticks: { ...baseOpts.scales.x.ticks, callback: compact } }, y: baseOpts.scales.y } }
+                });
             } catch(error) { console.error('Error rendering stock charts:',error); }
         }
     };

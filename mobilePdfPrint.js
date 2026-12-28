@@ -1,5 +1,11 @@
+/**
+ * Pranish Store — Mobile A4 PDF Export
+ * Lazy-loads html2pdf.bundle.min.js (~900 KB) on demand so initial page loads stay fast.
+ */
 (function (global) {
   'use strict';
+
+  const HTML2PDF_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js';
 
   function isMobileDevice() {
     const ua = navigator.userAgent || '';
@@ -8,6 +14,10 @@
   }
 
   function showToast(message, isError) {
+    if (global.AppUI && typeof global.AppUI.toast === 'function') {
+      global.AppUI.toast(message, isError ? 'error' : 'info', isError ? 4200 : 2800);
+      return;
+    }
     let el = document.getElementById('mobile-pdf-toast');
     if (!el) {
       el = document.createElement('div');
@@ -21,11 +31,11 @@
         transform: 'translateX(-50%)',
         zIndex: '100000',
         padding: '10px 16px',
-        borderRadius: '8px',
+        borderRadius: '10px',
         fontSize: '13px',
         fontWeight: '600',
         color: '#fff',
-        background: '#111827',
+        background: '#0f172a',
         boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
         maxWidth: '90vw',
         textAlign: 'center',
@@ -35,10 +45,32 @@
       document.body.appendChild(el);
     }
     el.textContent = message;
-    el.style.background = isError ? '#b91c1c' : '#111827';
+    el.style.background = isError ? '#b91c1c' : '#0f172a';
     el.style.opacity = '1';
     clearTimeout(showToast._timer);
     showToast._timer = setTimeout(() => { el.style.opacity = '0'; }, 3000);
+  }
+
+  async function ensureHtml2Pdf() {
+    if (typeof global.html2pdf === 'function') return true;
+    try {
+      if (global.AppCore && typeof global.AppCore.loadScript === 'function') {
+        await global.AppCore.loadScript(HTML2PDF_CDN);
+      } else {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = HTML2PDF_CDN;
+          s.async = true;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      return typeof global.html2pdf === 'function';
+    } catch (error) {
+      console.warn('Unable to lazy-load html2pdf:', error);
+      return false;
+    }
   }
 
   async function printA4Pages(options) {
@@ -50,7 +82,7 @@
       button
     } = options || {};
 
-    if (!isMobileDevice() || typeof global.html2pdf !== 'function') {
+    if (!isMobileDevice()) {
       if (typeof desktopPrint === 'function') desktopPrint();
       else global.print();
       return;
@@ -64,6 +96,24 @@
     const pages = pageSelector ? [...sourceEl.querySelectorAll(pageSelector)] : [sourceEl];
     if (!pages.length) {
       showToast('Nothing to print yet.', true);
+      return;
+    }
+
+    if (button) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+    }
+    showToast('Loading PDF engine…');
+
+    const ready = await ensureHtml2Pdf();
+    if (!ready) {
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
+      showToast('PDF generator unavailable offline. Opening browser print…', true);
+      if (typeof desktopPrint === 'function') desktopPrint();
+      else global.print();
       return;
     }
 
@@ -81,23 +131,18 @@
     });
     document.body.appendChild(host);
 
-    if (button) button.disabled = true;
-    showToast('Preparing PDF…');
-
     try {
       await Promise.race([
         document.fonts && document.fonts.ready,
         new Promise(resolve => setTimeout(resolve, 1500))
       ]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 80));
 
-      // Render each A4 sheet individually into its own canvas and place it at exact
-      // A4 coordinates (0, 0, 210, 297mm). This eliminates iOS Safari subpixel overflow
-      // that creates blank even pages (2, 4, ...) and keeps canvas size safely below
-      // Safari's maximum canvas memory limit on multi-page reports.
       let pdf = null;
+      // Scale down slightly on very large multi-page reports to stay below iOS Safari canvas caps.
+      const scale = pages.length > 8 ? 1.5 : 2;
       const baseCanvasOpts = {
-        scale: 2,
+        scale,
         useCORS: true,
         backgroundColor: '#ffffff',
         scrollX: 0,
@@ -127,13 +172,13 @@
         const worker = global.html2pdf().set({
           margin: 0,
           filename,
-          image: { type: 'jpeg', quality: 0.96 },
+          image: { type: 'jpeg', quality: pages.length > 8 ? 0.9 : 0.96 },
           html2canvas: baseCanvasOpts,
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         }).from(copy);
 
         const canvas = await worker.toCanvas().get('canvas');
-        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const imgData = canvas.toDataURL('image/jpeg', pages.length > 8 ? 0.9 : 0.96);
 
         if (!pdf) {
           if (global.jspdf && typeof global.jspdf.jsPDF === 'function') {
@@ -174,9 +219,12 @@
       showToast('PDF export failed. Try Share → Print in your browser.', true);
     } finally {
       host.remove();
-      if (button) button.disabled = false;
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
     }
   }
 
-  global.MobilePdfPrint = { isMobileDevice, printA4Pages, showToast };
+  global.MobilePdfPrint = { isMobileDevice, printA4Pages, showToast, ensureHtml2Pdf };
 })(window);

@@ -1,14 +1,22 @@
 {
-  "name": "Inventory Manager",
+  "id": "./index.html",
+  "name": "Pranish Inventory Manager",
   "short_name": "Inventory",
-  "description": "Product catalog and second hand inventory management",
+  "description": "Product catalog, second-hand inventory, document generator, barcode scanner, and stock verification studio.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f0f2f5",
+  "background_color": "#eef2f7",
   "theme_color": "#2563eb",
-  "orientation": "portrait",
+  "orientation": "any",
+  "categories": ["business", "productivity"],
   "icons": [
-   
+    {
+      "src": "Pranishicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "Pranishicon-192.png",
       "sizes": "192x192",
@@ -19,7 +27,33 @@
       "src": "Pranishicon-512.png",
       "sizes": "512x512",
       "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "Pranishicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Document Generator",
+      "short_name": "Docs",
+      "url": "./DocumentGenerator.html",
+      "description": "Create receipts, quotations, and Samsung EMI quotes"
+    },
+    {
+      "name": "Stock Verification",
+      "short_name": "Verify",
+      "url": "./stockverification.html",
+      "description": "Manage A4 physical stock verification sheets"
+    },
+    {
+      "name": "Barcode Scanner",
+      "short_name": "Scan",
+      "url": "./productscan.html",
+      "description": "Scan barcodes and inspect live warehouse stock"
     }
   ]
 }

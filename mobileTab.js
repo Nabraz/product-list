@@ -588,7 +588,7 @@ function installMobileTab() {
           <h2 class="text-lg font-extrabold text-gray-900">Mobile Stock</h2>
           <p class="text-[10px] text-gray-500">Browse live stock by group or view the all-location stock report.</p>
         </div>
-        <span id="mobile-stock-count" class="shrink-0 text-[10px] font-semibold text-indigo-700"></span>
+        <span id="mobile-stock-count" role="status" aria-live="polite" class="shrink-0 text-[11px] font-semibold text-indigo-700"></span>
       </div>
 
       <div class="mobile-stock-view-switch" role="group" aria-label="Mobile stock view">
@@ -659,11 +659,15 @@ function installMobileTab() {
     if (showingReport) requestAnimationFrame(applyMobileReportScale);
   };
 
+  const debounce = (fn, wait = 150) => {
+    let t = null;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+  };
   panel.querySelector('#mobile-stock-list-toggle').addEventListener('click', () => showView('list'));
   panel.querySelector('#mobile-stock-report-toggle').addEventListener('click', () => showView('report'));
   panel.querySelector('#mobile-stock-main-group').addEventListener('change', () => renderMobileStock(app));
   panel.querySelector('#mobile-stock-subgroup').addEventListener('change',  () => renderMobileStock(app));
-  panel.querySelector('#mobile-stock-search').addEventListener('input',      () => renderMobileStock(app));
+  panel.querySelector('#mobile-stock-search').addEventListener('input', debounce(() => renderMobileStock(app), 150));
   panel.querySelectorAll('[data-color-mode]').forEach(button => {
     button.addEventListener('click', () => {
       mobileReportIncludesColors = button.dataset.colorMode === 'include';
@@ -719,7 +723,7 @@ function installMobileTab() {
       desktopPrint();
     }
   });
-  window.addEventListener('resize', applyMobileReportScale);
+  window.addEventListener('resize', debounce(applyMobileReportScale, 120));
 
   renderMobileStockReport(app);
   app.$watch('physicalStockProducts', () => {

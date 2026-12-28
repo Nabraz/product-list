@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pranish Store — Physical Stock Verification Studio</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="Pranishicon-192.png">
+<link rel="icon" type="image/png" href="Pranishicon-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://ubgffcxvcpatshfgklqo.supabase.co" crossorigin>
+<link rel="stylesheet" href="design-system.css">
 <style>
   :root {
     --page-w: 210mm;
@@ -14,16 +21,76 @@
     --row-h: 16.5px;
     --font-size: 10.8px;
     --sidebar-w: 425px;
-    --ui-bg: #f1f5f9;
-    --ui-panel: #ffffff;
-    --ui-border: #cbd5e1;
-    --ui-text: #0f172a;
-    --ui-muted: #64748b;
-    --ui-accent: #2563eb;
-    --ui-accent-soft: #eff6ff;
-    --ui-success: #15803d;
-    --ui-danger: #dc2626;
-    --ui-warn: #b45309;
+    --ui-bg: var(--ds-bg, #f1f5f9);
+    --ui-panel: var(--ds-surface, #ffffff);
+    --ui-border: var(--ds-border, #cbd5e1);
+    --ui-text: var(--ds-text, #0f172a);
+    --ui-muted: var(--ds-text-muted, #526277);
+    --ui-accent: var(--ds-primary, #2563eb);
+    --ui-accent-soft: var(--ds-primary-soft, #eff6ff);
+    --ui-success: var(--ds-success, #15803d);
+    --ui-danger: var(--ds-danger, #dc2626);
+    --ui-warn: var(--ds-warning, #b45309);
+  }
+  .sv-root { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+  .sv-root > .app-shell { flex: 1 1 auto; height: auto; min-height: 0; }
+  .sv-root .sidebar, .sv-root .preview-pane { height: 100%; }
+  .sv-tools-head { padding: 10px 12px; background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .sv-tools-head .dept-bar select,
+  .sv-tools-head .icon-btn-dark { background: var(--ds-surface-muted); color: var(--ds-text); border: 1px solid var(--ds-border); min-height: 40px; border-radius: 9px; }
+  .sv-tools-head .icon-btn-dark:hover { background: var(--ds-surface-subtle); }
+  .sv-tools-head .stock-sync-bar { color: var(--ds-text-muted); }
+  .sv-tools-head .stock-sync-bar button { background: var(--ds-primary-soft); color: var(--ds-primary); border: 1px solid var(--ds-primary-border); border-radius: 8px; min-height: 30px; padding: 3px 9px; font-weight: 700; cursor: pointer; }
+  :root[data-theme="dark"] .card,
+  :root[data-theme="dark"] .template-card,
+  :root[data-theme="dark"] .tpl-card,
+  :root[data-theme="dark"] .group-card,
+  :root[data-theme="dark"] .order-item,
+  :root[data-theme="dark"] .master-row,
+  :root[data-theme="dark"] .item-editor-card,
+  :root[data-theme="dark"] .item-row,
+  :root[data-theme="dark"] .stock-item-card,
+  :root[data-theme="dark"] .stock-entry-wrap,
+  :root[data-theme="dark"] .stock-entry-table td,
+  :root[data-theme="dark"] .stock-sum-pill,
+  :root[data-theme="dark"] .preview-topbar,
+  :root[data-theme="dark"] .sidebar-footer,
+  :root[data-theme="dark"] .modal-box,
+  :root[data-theme="dark"] .mode-tabs { background: var(--ds-surface) !important; border-color: var(--ds-border) !important; color: var(--ds-text) !important; }
+  :root[data-theme="dark"] .stock-entry-table th,
+  :root[data-theme="dark"] .sidebar-body .section-card,
+  :root[data-theme="dark"] .badge-count,
+  :root[data-theme="dark"] .icon-btn-sm,
+  :root[data-theme="dark"] .ui-btn.ghost { background: var(--ds-surface-subtle) !important; border-color: var(--ds-border) !important; color: var(--ds-text-secondary) !important; }
+  :root[data-theme="dark"] .stock-entry-table th.th-out,
+  :root[data-theme="dark"] .stock-sum-pill.is-out { background: rgba(249, 115, 22, 0.16) !important; border-color: rgba(251, 146, 60, 0.35) !important; color: #fb923c !important; }
+  :root[data-theme="dark"] .item-row.is-disabled,
+  :root[data-theme="dark"] .item-row.is-dept-disabled { background: var(--ds-surface-muted) !important; color: var(--ds-text-muted) !important; }
+  :root[data-theme="dark"] .card-title,
+  :root[data-theme="dark"] .order-title,
+  :root[data-theme="dark"] .master-title,
+  :root[data-theme="dark"] .item-name,
+  :root[data-theme="dark"] .stock-item-name { color: var(--ds-text) !important; }
+  :root[data-theme="dark"] .preview-scroll { background: var(--ds-bg-canvas) !important; }
+  :root[data-theme="dark"] .mode-tab { color: var(--ds-text-muted) !important; }
+  :root[data-theme="dark"] .mode-tab.active { background: var(--ds-primary-soft) !important; color: #60a5fa !important; }
+  :root[data-theme="dark"] .ui-btn { background: var(--ds-surface-subtle) !important; border-color: var(--ds-border) !important; color: var(--ds-text) !important; }
+  :root[data-theme="dark"] .ui-btn.primary { background: var(--ds-primary) !important; border-color: var(--ds-primary) !important; color: #fff !important; }
+  :root[data-theme="dark"] .preview-topbar label,
+  :root[data-theme="dark"] .preview-topbar span,
+  :root[data-theme="dark"] .preview-stats { color: var(--ds-text-secondary) !important; }
+  :root[data-theme="dark"] .a4-page { background: #ffffff !important; color: #000000 !important; }
+  @media (max-width: 900px) {
+    html, body { height: auto !important; overflow: auto !important; }
+    .sv-root { height: auto !important; overflow: visible !important; }
+    .sv-mobile-bar { display: grid !important; }
+    .sv-root > .app-shell { flex-direction: column; height: auto; overflow: visible; }
+    .sv-root .sidebar { width: 100% !important; min-width: 0 !important; max-width: none !important; height: auto !important; border-right: 0 !important; border-bottom: 1px solid var(--ds-border); }
+    .sv-root .mode-tabs { display: none !important; }
+    .sv-root .sidebar-body { overflow-y: visible !important; }
+    .sv-root .preview-pane { width: 100% !important; height: auto !important; min-height: 460px; }
+    .sv-root.sv-mob-preview .sidebar { display: none !important; }
+    .sv-root:not(.sv-mob-preview) .preview-pane { display: none !important; }
   }
 
   * {
@@ -1689,34 +1756,72 @@
 </style>
 </head>
 <body>
+<a href="#preview-scroll" class="ds-skip-link">Skip to A4 preview</a>
+
+<div class="sv-root" id="sv-root">
+  <!-- Unified Suite Header -->
+  <header class="ps-header">
+    <div class="ps-header-inner">
+      <div class="ps-header-top">
+        <a href="index.html" class="ps-brand">
+          <span class="ps-brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 12 2 2 4-4"/><path d="M8 4V2"/><path d="M16 4V2"/></svg>
+          </span>
+          <div class="ps-brand-text">
+            <h1 class="ps-brand-title">Stock Verification Studio</h1>
+            <p class="ps-brand-sub" id="cloud-sync-status" role="status" aria-live="polite">Cloud: Checking…</p>
+          </div>
+        </a>
+        <div class="ps-header-controls">
+          <div data-theme-switch></div>
+        </div>
+      </div>
+      <nav class="ps-nav-row" aria-label="App suite navigation">
+        <a href="index.html" class="ps-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>Inventory</span>
+        </a>
+        <a href="DocumentGenerator.html" class="ps-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+          <span>Docs</span>
+        </a>
+        <a href="stockverification.html" class="ps-pill is-active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 12 2 2 4-4"/><path d="M8 4V2"/><path d="M16 4V2"/></svg>
+          <span>Verify</span>
+        </a>
+        <a href="productscan.html" class="ps-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          <span>Scan</span>
+        </a>
+        <span class="ps-nav-spacer"></span>
+        <button class="ps-pill is-primary" id="btn-print-verification" onclick="printVerificationSheet(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Print / PDF</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Mobile Segmented View Switch -->
+  <div class="sv-mobile-bar" role="tablist" aria-label="Studio workspace view">
+    <button type="button" role="tab" data-sv-mob="sheet" class="is-active" onclick="setMobileView('sheet')">Sheet</button>
+    <button type="button" role="tab" data-sv-mob="items" onclick="setMobileView('items')">Items</button>
+    <button type="button" role="tab" data-sv-mob="stock" onclick="setMobileView('stock')">Stock</button>
+    <button type="button" role="tab" data-sv-mob="preview" onclick="setMobileView('preview')">A4 Preview</button>
+  </div>
 
 <div class="app-shell">
   <!-- ==================== LEFT QUICK ACTION SIDEBAR ==================== -->
   <aside class="sidebar">
-    <div class="sidebar-header">
-      <div class="brand-row">
-        <div>
-          <div class="brand-title">Pranish Stock Studio</div>
-          <div class="brand-sub">A4 Verification Sheet &amp; Template Manager</div>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <a class="icon-btn-dark" href="index.html" title="Return to Inventory Dashboard">⌂ Home</a>
-          <a class="icon-btn-dark" href="productscan.html" title="Open Stock Inspector">Scan</a>
-          <button class="btn-print-main" id="btn-print-verification" onclick="printVerificationSheet(this)">Print / Save PDF</button>
-        </div>
-      </div>
-
+    <div class="sv-tools-head">
       <div class="dept-bar">
-        <select id="sel-dept" onchange="selectDepartment(this.value)" title="Select Department Template"></select>
+        <select id="sel-dept" onchange="selectDepartment(this.value)" title="Select Department Template" aria-label="Select department template"></select>
         <button class="icon-btn-dark" onclick="openNewDeptModal()" title="Create New Department Template">+ Dept</button>
         <button class="icon-btn-dark" onclick="openRenameDeptModal()" title="Rename Department">Edit</button>
       </div>
       <div class="stock-sync-bar">
         <span id="stock-sync-status" role="status" aria-live="polite">Checking physical stock…</span>
         <button id="stock-sync-button" type="button">Sync Stock</button>
-      </div>
-      <div class="stock-sync-bar" style="margin-top:4px;">
-        <span id="cloud-sync-status" role="status" aria-live="polite">Cloud: Checking…</span>
       </div>
     </div>
 
@@ -1765,14 +1870,15 @@
     </div>
   </main>
 </div>
+</div>
 
 <!-- ==================== GUARDED MODAL ==================== -->
-<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-label="Dialog" onclick="if(event.target===this) closeModal()">
   <div class="modal-box" id="modal-box"></div>
 </div>
 
+<script src="appCore.js"></script>
 <script src="physicalStockSync.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
 <script src="mobilePdfPrint.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="stockStudioCloud.js"></script>
@@ -1868,6 +1974,7 @@ function loadState() {
       const parsed = JSON.parse(raw);
       if (parsed && (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) && Array.isArray(parsed.groups) && Array.isArray(parsed.departments)) {
         if (!parsed.deptStock || typeof parsed.deptStock !== 'object') parsed.deptStock = {};
+        if (!parsed.deptDisabledItems || typeof parsed.deptDisabledItems !== 'object') parsed.deptDisabledItems = {};
         return parsed;
       }
       console.error('Saved verification studio state is invalid; loading the built-in defaults.');
@@ -1882,7 +1989,13 @@ function setCloudStatus(kind, message) {
   const el = document.getElementById('cloud-sync-status');
   if (!el) return;
   el.textContent = message;
-  el.style.color = kind === 'live' ? '#86efac' : kind === 'error' ? '#fca5a5' : kind === 'saving' ? '#fde68a' : '#94a3b8';
+  el.style.color = kind === 'live'
+    ? 'var(--ds-success)'
+    : kind === 'error'
+      ? 'var(--ds-danger)'
+      : kind === 'saving'
+        ? 'var(--ds-warning)'
+        : 'var(--ds-text-muted)';
 }
 
 function saveState(skipCloud = false) {
@@ -3267,10 +3380,12 @@ function importJSON(evt) {
         renderSidebarBody();
         renderPreview();
       } else {
-        alert("Invalid backup JSON file (expected Pranish Stock Studio v2–v4 format).");
+        if (window.AppUI?.toast) window.AppUI.toast("Invalid backup JSON file (expected Pranish Stock Studio v2–v4 format).", "error", 4500);
+        else alert("Invalid backup JSON file (expected Pranish Stock Studio v2–v4 format).");
       }
     } catch (err) {
-      alert("Could not parse JSON: " + err.message);
+      if (window.AppUI?.toast) window.AppUI.toast("Could not parse JSON: " + err.message, "error", 4500);
+      else alert("Could not parse JSON: " + err.message);
     }
   };
   reader.readAsText(file);
@@ -3571,7 +3686,7 @@ async function syncPhysicalStock(force = false) {
     if (!window.PhysicalStockSync) throw new Error('Stock sync service is unavailable.');
     const { products, syncedAt } = await window.PhysicalStockSync.ensureFresh(force);
     status.textContent = `${products.length.toLocaleString()} stock batches · synced ${new Date(syncedAt).toLocaleString()}`;
-    status.style.color = '#86efac';
+    status.style.color = 'var(--ds-success)';
   } catch (error) {
     console.error('Unable to sync verification stock data:', error);
     let cachedBatches = '';
@@ -3583,7 +3698,7 @@ async function syncPhysicalStock(force = false) {
     }
     status.textContent = `Stock sync failed${cachedBatches}`;
     status.title = error.message;
-    status.style.color = '#fca5a5';
+    status.style.color = 'var(--ds-danger)';
   } finally {
     button.disabled = false;
   }
@@ -3645,6 +3760,30 @@ async function initCloudStudio() {
     setCloudStatus('error', 'Cloud: Offline (using local cache)');
   }
 }
+
+function setMobileView(view) {
+  const root = document.getElementById("sv-root");
+  if (!root) return;
+  document.querySelectorAll("[data-sv-mob]").forEach(btn => {
+    const active = btn.dataset.svMob === view;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  if (view === "preview") {
+    root.classList.add("sv-mob-preview");
+    requestAnimationFrame(applyZoom);
+  } else {
+    root.classList.remove("sv-mob-preview");
+    if (typeof setMode === "function") setMode(view);
+  }
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    const backdrop = document.getElementById("modal-backdrop");
+    if (backdrop && backdrop.classList.contains("open")) closeModal();
+  }
+});
 
 // Initialize
 setDensity(state.density || "compact");

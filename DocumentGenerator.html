@@ -4,10 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pranish Apple Store - Document Generator</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="Pranishicon-192.png">
+<link rel="icon" type="image/png" href="Pranishicon-192.png">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://ubgffcxvcpatshfgklqo.supabase.co" crossorigin>
+<link rel="stylesheet" href="design-system.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/nepali-date-converter@3.4.0/dist/nepali-date-converter.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="appCore.js"></script>
 <script src="physicalStockSync.js"></script>
 <script src="documentsCloud.js"></script>
 <script src="mobilePdfPrint.js"></script>
@@ -15,15 +23,166 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root{
-  --pri:#2563eb;
-  --prih:#1d4ed8;
-  --bg:#eef2f7;
-  --tx:#0f172a;
-  --bd:#dce3ec;
-  --muted:#64748b;
-  --card:#ffffff;
-  --soft:#f8fafc;
+  --pri:var(--ds-primary,#2563eb);
+  --prih:var(--ds-primary-hover,#1d4ed8);
+  --bg:var(--ds-bg,#eef2f7);
+  --tx:var(--ds-text,#0f172a);
+  --bd:var(--ds-border,#dce3ec);
+  --muted:var(--ds-text-muted,#526277);
+  --card:var(--ds-surface,#ffffff);
+  --soft:var(--ds-surface-muted,#f8fafc);
 }
+.dg-subbar{
+  max-width:1380px;
+  margin:0 auto;
+  padding:10px 12px 0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+.dg-subbar .tabs{
+  flex:1 1 260px;
+  background:var(--ds-surface-subtle);
+  border:1px solid var(--ds-border);
+  padding:4px;
+  border-radius:12px;
+}
+.dg-subbar .tab{
+  background:transparent;
+  color:var(--ds-text-muted);
+  min-height:40px;
+}
+.dg-subbar .tab:hover{color:var(--ds-text)}
+.dg-subbar .tab.on{
+  background:var(--ds-primary);
+  color:#fff;
+  box-shadow:0 2px 8px rgba(37,99,235,.32);
+}
+.dg-branch-wrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+:root[data-theme="dark"] .sec-card,
+:root[data-theme="dark"] .item-card,
+:root[data-theme="dark"] .pv-h,
+:root[data-theme="dark"] .mc,
+:root[data-theme="dark"] #bar,
+:root[data-theme="dark"] .live-box,
+:root[data-theme="dark"] .kpi-box,
+:root[data-theme="dark"] .card{
+  background:var(--ds-surface)!important;
+  border-color:var(--ds-border)!important;
+  color:var(--ds-text)!important;
+}
+:root[data-theme="dark"] .item{
+  background:var(--ds-surface-muted)!important;
+  border-color:var(--ds-border)!important;
+  color:var(--ds-text)!important;
+}
+:root[data-theme="dark"] .item-h{color:var(--ds-text-secondary)!important}
+:root[data-theme="dark"] .item-amt{background:var(--ds-primary-soft)!important;border-color:var(--ds-primary-border)!important;color:#60a5fa!important}
+:root[data-theme="dark"] .item-acts button{background:var(--ds-surface-subtle)!important;color:var(--ds-text-secondary)!important;border-color:var(--ds-border)!important}
+:root[data-theme="dark"] .item-acts button.rm{background:var(--ds-danger-bg)!important;color:#f87171!important;border-color:var(--ds-danger-border)!important}
+:root[data-theme="dark"] .add{background:var(--ds-surface-muted)!important;color:#60a5fa!important;border-color:var(--ds-primary-border)!important}
+:root[data-theme="dark"] .add:hover{background:var(--ds-primary-soft)!important}
+:root[data-theme="dark"] .sec-card h2,
+:root[data-theme="dark"] .sec-card summary,
+:root[data-theme="dark"] .fg label,
+:root[data-theme="dark"] .pv-left h2,
+:root[data-theme="dark"] .mh h2,
+:root[data-theme="dark"] .card .i b,
+:root[data-theme="dark"] .pt th{
+  color:var(--ds-text)!important;
+  border-color:var(--ds-border)!important;
+}
+:root[data-theme="dark"] .pt th{background:var(--ds-surface-subtle)!important}
+:root[data-theme="dark"] .card:hover{background:var(--ds-surface-subtle)!important;border-color:var(--ds-primary-border)!important}
+:root[data-theme="dark"] .fg input,
+:root[data-theme="dark"] .fg textarea,
+:root[data-theme="dark"] .fg select,
+:root[data-theme="dark"] .srch{
+  background:#0f172a!important;
+  color:var(--ds-text)!important;
+  border-color:var(--ds-border)!important;
+}
+:root[data-theme="dark"] .fg input[readonly]{
+  background:var(--ds-surface-subtle)!important;
+  color:#93c5fd!important;
+}
+:root[data-theme="dark"] #stage{background:var(--ds-bg-canvas)!important}
+:root[data-theme="dark"] .saved{background:var(--ds-primary-soft)!important;border-color:var(--ds-primary-border)!important;color:#60a5fa!important}
+:root[data-theme="dark"] .b2{background:var(--ds-surface-subtle)!important;color:var(--ds-text)!important;border-color:var(--ds-border)!important}
+:root[data-theme="dark"] .t-chip,
+:root[data-theme="dark"] .f-pill{background:var(--ds-surface-subtle)!important;color:var(--ds-text-secondary)!important;border-color:var(--ds-border)!important}
+:root[data-theme="dark"] .t-chip.on,
+:root[data-theme="dark"] .f-pill.on{background:var(--ds-primary)!important;color:#fff!important;border-color:var(--ds-primary)!important}
+:root[data-theme="dark"] .pv-zoom button{background:var(--ds-surface-subtle)!important;color:var(--ds-text)!important;border-color:var(--ds-border)!important}
+:root[data-theme="dark"] #doc .document{background:#ffffff!important;color:#000000!important}
+:root[data-theme="dark"] #branch{background:var(--ds-surface)!important;color:var(--ds-text)!important;border-color:var(--ds-border)!important}
+
+/* System-assigned readonly voucher inputs & rare collapsible fields */
+.fg input[readonly]{
+  background:var(--ds-surface-subtle);
+  color:var(--ds-primary);
+  font-family:var(--ds-font-mono);
+  font-weight:800;
+  cursor:not-allowed;
+  border-style:dashed;
+}
+.auto-tag{
+  display:inline-flex;
+  align-items:center;
+  margin-left:6px;
+  padding:1px 6px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.02em;
+  text-transform:uppercase;
+  background:var(--ds-primary-soft);
+  color:var(--ds-primary);
+  border:1px solid var(--ds-primary-border);
+}
+details.rare-fields > summary{
+  list-style:none;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:11.5px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--ds-text-secondary);
+}
+details.rare-fields > summary::-webkit-details-marker{display:none}
+details.rare-fields .rare-hint{
+  font-size:11px;
+  font-weight:600;
+  text-transform:none;
+  letter-spacing:0;
+  color:var(--ds-text-muted);
+}
+details.rare-fields[open] > summary{
+  padding-bottom:8px;
+  margin-bottom:10px;
+  border-bottom:1px solid var(--ds-border);
+}
+.rare-meta-pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:8px;
+}
+.rare-meta-pill{
+  font-size:11px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--ds-surface-subtle);
+  color:var(--ds-text-muted);
+  border:1px solid var(--ds-border);
+}
+details.rare-fields[open] .rare-meta-pills{display:none}
 *{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
@@ -312,14 +471,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .t-chip i{width:11px;height:11px;border-radius:999px;display:inline-block;flex:none}
 .t-chip.on{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
 
-/* Item cards */
+/* Item cards (consistent tinted surface inside white/dark section cards) */
 .item{
-  background:#ffffff;
-  border:1px solid #dbe4ee;
+  background:var(--ds-surface-muted,#f1f5f9);
+  border:1px solid var(--ds-border,#d5dde7);
   border-radius:12px;
   padding:12px;
   margin-bottom:10px;
-  box-shadow:0 1px 2px rgba(15,23,42,.03);
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
 .item-h{
   display:flex;
@@ -778,15 +937,21 @@ body.sp .pv{
 }
 .ex-subject b{color:var(--acc)}
 
-/* Quotation Table (Clean — NO striped empty filler!) */
+/* Full-height invoice-style Quotation Table */
 .ex-table-wrap{
   border:1px solid #dbe4ee;
   border-radius:10px;
   overflow:hidden;
   background:#fff;
+  display:flex;
+  flex-direction:column;
+}
+.doc-quotation .ex-table-wrap{
+  flex:1 1 auto;
+  min-height:110mm;
 }
 table{width:100%;border-collapse:collapse}
-.qt{margin:0;border:0}
+.qt{margin:0;border:0;height:100%}
 .qt thead th{
   background:var(--acc);
   color:#fff;
@@ -796,17 +961,26 @@ table{width:100%;border-collapse:collapse}
   letter-spacing:.55px;
   text-transform:uppercase;
   padding:10px 12px;
+  border-right:1px solid rgba(255,255,255,.16);
 }
+.qt thead th:last-child{border-right:0}
 .qt tbody td{
-  padding:9.5px 12px;
+  padding:13px 12px 11px;
   font-size:12px;
   color:#0f172a;
-  border-bottom:1px solid #eef2f7;
+  border-bottom:0;
+  border-right:1px solid #e2e8f0;
   vertical-align:top;
-  line-height:1.42;
+  line-height:1.48;
+}
+.qt tbody td:last-child{border-right:0}
+.qt tbody tr.qt-fill{height:100%}
+.qt tbody tr.qt-fill td{
+  padding:0;
+  border-bottom:0;
+  background:transparent!important;
 }
 .qt tbody tr:last-child td{border-bottom:0}
-.qt tbody tr:nth-child(even):not(.cf) td{background:#fafcfe}
 .qt tr{break-inside:avoid}
 .qt thead{display:table-header-group}
 .cf td{
@@ -1105,29 +1279,97 @@ table{width:100%;border-collapse:collapse}
 }
 .ex-page-foot b{color:#334155;font-weight:700}
 
-/* ===== Classic Dual Receipt (Preserved) ===== */
-.half{height:148.5mm;padding:9mm 14mm;display:flex;flex-direction:column;overflow:hidden}
-.half .meta{padding:8px 13px;margin-bottom:8px;gap:6px 18px}
-.half .sl{margin:16px 0 4px}
-.half .note{margin-bottom:4px}
-.cut{display:flex;align-items:center;height:0;position:relative;z-index:2;color:#444;padding:0 10mm;white-space:nowrap;overflow:visible}
-.cut span{background:#fff;font-size:18px;margin-right:6px}.cut i{flex:1;border-top:1.5px dashed #444}
-.hd{text-align:center}.hl{border-top:1px solid #cbd5e1;margin:7px 0 6px}
-.hd::after{content:"";display:block;width:42px;margin:7px auto 0;border-bottom:2px solid var(--pri)}
-.co{font-size:18.5px;font-weight:700;color:#111827}.sub{font-size:12px;color:#475569;margin-top:2px}
-.pan{display:flex;align-items:center;justify-content:center;gap:7px;margin:8px 0;font-size:12.5px;font-weight:500}
-.pb{display:inline-flex;border:1px solid #333;border-radius:3px;overflow:hidden}
-.pd{width:19px;height:19px;border-right:1px solid #333;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.pd:last-child{border:0}
-.title{text-align:center;font-size:16px;font-weight:700;margin:6px 0 10px;color:#1e3a8a}
-.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;padding:11px 15px;margin-bottom:12px;border:1px solid #cbd5e1;border-left:3px solid var(--pri);border-radius:4px}
-.r{display:flex;font-size:13.5px}.r.full{grid-column:1/-1}
-.l{width:110px;font-weight:700;color:#475569;flex:none}.v{flex:1;word-break:break-word}
-.words{font-size:13.5px;margin:8px 0}.words b{text-decoration:underline;text-underline-offset:2px}
-hr{border:0;border-top:1px solid #000;margin:8px 0 6px}
-.note{text-align:center;font-size:11px;margin-bottom:8px}
-.sig{display:flex;justify-content:flex-end;margin-top:auto;padding-top:6px}
-.sb{text-align:center;min-width:200px}.sl{border-top:1px solid #000;margin:22px 0 5px}
-.sgl{font-size:12.5px;font-weight:600}.sn{font-size:13px;font-weight:700;margin-top:2px}.sm{font-size:11px;margin-top:5px}
+/* ===== Executive Payment Receipt (matches Quotation & EMI style) ===== */
+.rcp-hero{
+  display:grid;
+  grid-template-columns:1.35fr 1fr;
+  gap:14px;
+  margin-top:14px;
+}
+.rcp-box{
+  border:1px solid #dbe4ee;
+  border-radius:10px;
+  overflow:hidden;
+  background:#fff;
+  display:flex;
+  flex-direction:column;
+}
+.rcp-box-hd{
+  background:var(--acc);
+  color:#fff;
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:.6px;
+  text-transform:uppercase;
+  padding:8px 13px;
+}
+.rcp-box-bd{
+  padding:14px;
+  font-size:12.5px;
+  color:#0f172a;
+  line-height:1.55;
+  flex:1;
+}
+.rcp-amt-card{
+  border:1.5px solid var(--acc);
+  border-radius:10px;
+  background:var(--acc-soft);
+  padding:16px 14px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  text-align:center;
+  gap:4px;
+}
+.rcp-amt-k{
+  font-size:9.5px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.75px;
+  color:var(--acc);
+}
+.rcp-amt-v{
+  font-size:24px;
+  font-weight:800;
+  color:#0f172a;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+}
+.rcp-amt-s{
+  font-size:10px;
+  font-weight:600;
+  color:#475569;
+}
+.rcp-meta-tbl{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:14px;
+  border:1px solid #dbe4ee;
+  border-radius:10px;
+  overflow:hidden;
+}
+.rcp-meta-tbl td{
+  padding:9px 13px;
+  font-size:11.8px;
+  border-bottom:1px solid #eef2f7;
+  color:#0f172a;
+}
+.rcp-meta-tbl tr:last-child td{border-bottom:0}
+.rcp-meta-tbl td:first-child{
+  width:38%;
+  font-weight:700;
+  color:#475569;
+  background:#f8fafc;
+}
+.rcp-note{
+  margin-top:14px;
+  padding:10px 13px;
+  border:1px dashed #cbd5e1;
+  border-radius:8px;
+  font-size:10.5px;
+  color:#475569;
+  text-align:center;
+}
 
 /* ===== Print ===== */
 #printMount{display:none}
@@ -1142,20 +1384,52 @@ hr{border:0;border-top:1px solid #000;margin:8px 0 6px}
 </style>
 </head>
 <body>
-<header class="top"><div class="top-in">
-  <div class="row1">
-    <a class="home-btn" href="index.html" aria-label="Home">⌂</a>
-    <div class="brand-txt">
-      <h1>Document Generator</h1>
-      <p><span id="cloudDot" class="cloud-dot"></span><span id="cloudStatus">Checking cloud…</span></p>
+<a href="#main-content" class="ds-skip-link">Skip to main content</a>
+<header class="ps-header">
+  <div class="ps-header-inner">
+    <div class="ps-header-top">
+      <a href="index.html" class="ps-brand">
+        <span class="ps-brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+        </span>
+        <div class="ps-brand-text">
+          <h1 class="ps-brand-title">Document Generator</h1>
+          <p class="ps-brand-sub"><span id="cloudDot" class="cloud-dot" aria-hidden="true"></span><span id="cloudStatus" role="status" aria-live="polite">Checking cloud…</span></p>
+        </div>
+      </a>
+      <div class="ps-header-controls">
+        <div data-theme-switch></div>
+      </div>
     </div>
-    <label for="branch" hidden>Branch</label>
-    <select id="branch" aria-label="Store branch"></select>
+    <nav class="ps-nav-row" aria-label="App suite navigation">
+      <a href="index.html" class="ps-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span>Inventory</span>
+      </a>
+      <a href="DocumentGenerator.html" class="ps-pill is-active" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+        <span>Docs</span>
+      </a>
+      <a href="stockverification.html" class="ps-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 12 2 2 4-4"/><path d="M8 4V2"/><path d="M16 4V2"/></svg>
+        <span>Verify</span>
+      </a>
+      <a href="productscan.html" class="ps-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        <span>Scan</span>
+      </a>
+    </nav>
   </div>
-  <nav class="tabs" id="tabs"></nav>
-</div></header>
+</header>
+<div class="dg-subbar">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Document types"></nav>
+  <div class="dg-branch-wrap">
+    <label for="branch" class="sr-only">Branch</label>
+    <select id="branch" aria-label="Store branch" style="background:var(--ds-surface);color:var(--ds-text);border:1px solid var(--ds-border);min-height:42px;border-radius:10px;padding:6px 10px;font-weight:700"></select>
+  </div>
+</div>
 
-<main class="wrap">
+<main id="main-content" class="wrap" tabindex="-1">
   <div id="forms"></div>
   <section class="pv" aria-label="Document preview">
     <div class="pv-h">
@@ -1205,8 +1479,13 @@ const money=n=>num(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFra
 const money0=n=>Math.round(num(n)).toLocaleString('en-IN');
 
 const BRANCHES=['City Center','Jawalakhel','Bishal Bazar'];
-const EMI_PREFIX={'City Center':'EMI-CC-','Jawalakhel':'EMI-JWL-','Bishal Bazar':'EMI-BB-'};
+const DOC_PREFIX={
+  receipt:{'City Center':'RCP-CC-','Jawalakhel':'RCP-JWL-','Bishal Bazar':'RCP-BB-'},
+  quotation:{'City Center':'QTN-CC-','Jawalakhel':'QTN-JWL-','Bishal Bazar':'QTN-BB-'},
+  emi:{'City Center':'EMI-CC-','Jawalakhel':'EMI-JWL-','Bishal Bazar':'EMI-BB-'}
+};
 const DEFAULT_TERMS={
+  receipt:'This receipt confirms payment received against the stated goods or services.\nPlease retain this document for future warranty or settlement reference.',
   quotation:'All prices are inclusive of 13% VAT.\nQuotation is valid for the stated validity period and subject to stock availability.\nOfficial warranty applies per manufacturer policy.',
   emi:'All rates are inclusive of 13% VAT.\nQuotation validity: 30 days from date of issue.\nSubject to lender approval, credit verification, and required documentation.\nDown payment is payable at the store prior to device handover.'
 };
@@ -1265,16 +1544,16 @@ const blankItem=()=>({description:'',qty:1,rate:''});
 const getDB=t=>{try{return JSON.parse(localStorage.getItem(`pranish_${t}s`)||'[]')}catch{return[]}};
 const setDB=(t,db)=>localStorage.setItem(`pranish_${t}s`,JSON.stringify(db));
 function nextVoucher(t,forBranch=branch){
-  const prefix=t==='emi'?(EMI_PREFIX[forBranch]||'EMI-'):T[t].prefix;
+  const prefix=(DOC_PREFIX[t]&&DOC_PREFIX[t][forBranch])||T[t].prefix;
   let m=0;
   getDB(t).forEach(d=>{
-    const v=String(d.voucher||'');
-    if(t==='emi'&&!v.toUpperCase().startsWith(prefix.toUpperCase()))return;
-    const tail=t==='emi'?v.slice(prefix.length):v;
+    const v=String(d.voucher||'').trim();
+    if(!v.toUpperCase().startsWith(prefix.toUpperCase()))return;
+    const tail=v.slice(prefix.length);
     const x=tail.match(/\d+/);
     if(x)m=Math.max(m,+x[0]);
   });
-  return prefix+String(m+1).padStart(2,'0');
+  return prefix+String(m+1).padStart(3,'0');
 }
 
 /* ---------- helpers ---------- */
@@ -1362,15 +1641,15 @@ function toast(m,err){
 /* ---------- form building ---------- */
 function inp(p,[k,l,t='text',m='',ph='',list='']){
   const id=`${p}_${k}`;
+  const isVoucher=k==='voucher';
   if(t==='textarea'){
     return`<div class="fg"><label for="${id}">${l}</label><textarea id="${id}" data-k="${k}" rows="3" placeholder="${ph}"></textarea></div>`;
   }
-  return`<div class="fg"><label for="${id}">${l}</label><input id="${id}" data-k="${k}" type="${t}"${m?` inputmode="${m}"`:''}${list?` list="${list}"`:''} placeholder="${ph}" autocomplete="off" enterkeyhint="next"${t==='number'?' min="0" step="any"':''}></div>`;
+  return`<div class="fg"><label for="${id}">${l}${isVoucher?'<span class="auto-tag">System Auto</span>':''}</label><input id="${id}" data-k="${k}" type="${t}"${m?` inputmode="${m}"`:''}${list?` list="${list}"`:''}${isVoucher?' readonly aria-readonly="true" title="Automatically assigned per branch by the system"':''} placeholder="${ph}" autocomplete="off" enterkeyhint="next"${t==='number'?' min="0" step="any"':''}></div>`;
 }
 function customizeBlock(tabKey){
-  if(tabKey==='receipt')return'';
-  return`<details class="sec-card">
-    <summary>🎨 Layout &amp; Style Customize</summary>
+  return`<details class="sec-card rare-fields">
+    <summary><span>Layout &amp; Style Customize</span><span class="rare-hint">Click to edit</span></summary>
     <div class="fg"><label>Accent Theme</label>
       <div class="theme-row">
         <button type="button" class="t-chip${prefs.theme==='navy'?' on':''}" data-a="setTheme" data-v="navy"><i style="background:#162d50"></i>Navy</button>
@@ -1389,37 +1668,69 @@ function customizeBlock(tabKey){
 function buildForms(){
   $('tabs').innerHTML=Object.entries(T).map(([k,v])=>`<button type="button" class="tab" data-tab="${k}"><span class="sm">${v.short}</span><span class="lg">${v.long}</span></button>`).join('');
   $('forms').innerHTML=Object.entries(T).map(([k,v])=>{
-    const body=v.groups.map(([h,fs],idx)=>{
-      // Compact 2-column grouping for specific pairs
-      let fieldsHtml='';
-      if(k==='quotation'&&idx===0){
-        fieldsHtml=`<div class="two">${inp(v.p,fs[0])}${inp(v.p,fs[1])}</div>
-          <div class="two">${inp(v.p,fs[2])}${inp(v.p,fs[8])}</div>
-          ${inp(v.p,fs[3])}${inp(v.p,fs[4])}
-          <div class="two">${inp(v.p,fs[5])}${inp(v.p,fs[6])}</div>${inp(v.p,fs[7])}`;
-      }else if(k==='emi'&&idx===0){
-        fieldsHtml=`<div class="two">${inp(v.p,fs[0])}${inp(v.p,fs[1])}</div>
-          <div class="two">${inp(v.p,fs[2])}${inp(v.p,fs[4])}</div>
-          ${inp(v.p,fs[3])}
-          <div class="two">${inp(v.p,fs[5])}${inp(v.p,fs[6])}</div>`;
-      }else if(k==='emi'&&idx===1){
-        fieldsHtml=`<div class="two">${inp(v.p,fs[0])}${inp(v.p,fs[2])}</div>
-          ${inp(v.p,fs[1])}${inp(v.p,fs[3])}
-          <div class="two">${inp(v.p,fs[4])}${inp(v.p,fs[5])}</div>
-          <div class="three">${inp(v.p,fs[6])}${inp(v.p,fs[7])}${inp(v.p,fs[8])}</div>
-          <div class="two">${inp(v.p,fs[9])}${inp(v.p,fs[10])}</div>`;
-      }else{
-        fieldsHtml=fs.map(f=>inp(v.p,f)).join('');
-      }
-      return`<div class="sec-card"><h2>${h}</h2>${fieldsHtml}</div>`;
-    }).join('');
+    let body='';
+    if(k==='receipt'){
+      body=`
+        <div class="sec-card"><h2>Receipt &amp; Customer</h2>
+          ${inp(v.p,['voucher','Receipt No.'])}
+          ${inp(v.p,NM)}
+          <div class="two">${inp(v.p,CT)}${inp(v.p,AD)}</div>
+        </div>
+        <div class="sec-card"><h2>Payment Details</h2>
+          ${inp(v.p,['receiptfor','Payment for','textarea','','e.g. Advance for iPhone 16 Pro…'])}
+          ${inp(v.p,['amount','Amount (Rs.)','number','decimal','0.00'])}
+        </div>
+        <details class="sec-card rare-fields">
+          <summary><span>Additional Details</span><span class="rare-hint">Click to edit</span></summary>
+          <div class="rare-meta-pills" id="r_rare_pills"></div>
+          <div class="two">${inp(v.p,DT)}${inp(v.p,['staff','Received by','text','','Staff name'])}</div>
+        </details>`;
+    }else if(k==='quotation'){
+      body=`
+        <div class="sec-card"><h2>Quotation &amp; Customer</h2>
+          ${inp(v.p,['voucher','Quotation No.'])}
+          ${inp(v.p,NM)}
+          <div class="two">${inp(v.p,CT)}${inp(v.p,PN)}</div>
+          ${inp(v.p,AD)}
+          ${inp(v.p,['discount','Overall Discount (Rs.)','number','decimal','0'])}
+        </div>
+        <details class="sec-card rare-fields">
+          <summary><span>Additional Details &amp; Terms</span><span class="rare-hint">Click to edit</span></summary>
+          <div class="rare-meta-pills" id="q_rare_pills"></div>
+          <div class="two">${inp(v.p,DT)}${inp(v.p,['validity','Valid for (days)','number','numeric','7'])}</div>
+          <div class="two">${inp(v.p,['staff','Prepared by','text','','Staff name'])}${inp(v.p,['subject','Subject / Note','text','','e.g. Supply of Apple devices'])}</div>
+          ${inp(v.p,['terms','Terms & Conditions (one per line)','textarea','','One term per line…'])}
+        </details>`;
+    }else{
+      body=`
+        <div class="sec-card"><h2>Quotation &amp; Customer</h2>
+          ${inp(v.p,['voucher','Quotation No.'])}
+          ${inp(v.p,NM)}
+          <div class="two">${inp(v.p,CT)}${inp(v.p,PN)}</div>
+          ${inp(v.p,AD)}
+        </div>
+        <div class="sec-card"><h2>Device &amp; Financing</h2>
+          ${inp(v.p,['model','Model name (pick or type)','text','','Select or type model…','e_model_list'])}
+          <div class="two">${inp(v.p,['storage','RAM / Storage','text','text','e.g. 8/128GB'])}${inp(v.p,['imei','IMEI number','text','numeric','15-digit IMEI'])}</div>
+          <div class="two">${inp(v.p,['cost','MRP / Cost price (Rs.)','number','decimal','0'])}${inp(v.p,['discount','Discount (Rs.)','number','decimal','0'])}</div>
+          <div class="two">${inp(v.p,['dp_pct','Down payment (%)','number','decimal','e.g. 20'])}${inp(v.p,['tenure','Tenure (months)','number','numeric','12'])}</div>
+        </div>
+        <details class="sec-card rare-fields">
+          <summary><span>Additional Details &amp; Terms</span><span class="rare-hint">Click to edit</span></summary>
+          <div class="rare-meta-pills" id="e_rare_pills"></div>
+          <div class="two">${inp(v.p,DT)}${inp(v.p,['validity','Valid for (days)','number','numeric','30'])}</div>
+          <div class="two">${inp(v.p,['brand','Device brand / label','text','','Samsung Mobile'])}${inp(v.p,['interest','Interest rate % (0 = zero-cost)','number','decimal','0'])}</div>
+          <div class="two">${inp(v.p,['lender','Financier / Lender','text','','Hulas Finserv Hire Purchase Ltd.'])}${inp(v.p,['staff','Prepared by','text','','Staff name'])}</div>
+          ${inp(v.p,['terms','Terms & Conditions (one per line)','textarea','','One term per line…'])}
+        </details>`;
+    }
 
     const itemsSection=k==='quotation'?`<div class="sec-card">
-      <h2><span>Line Items</span><span id="q_count" style="color:#1d4ed8;font-size:11px"></span></h2>
+      <h2><span>Line Items</span><span id="q_count" style="color:var(--ds-primary);font-size:11px"></span></h2>
       <div id="q_items"></div>
       <div class="item-btn-row">
         <button type="button" class="add" data-a="addItem">+ Add item</button>
-        <button type="button" class="add" data-a="import">📥 Import Excel</button>
+        <button type="button" class="add" data-a="import">Import Excel</button>
       </div>
     </div>`:'';
 
@@ -1428,8 +1739,8 @@ function buildForms(){
 
     return`<section class="panel" id="p_${k}" hidden>
       <div class="quick-row">
-        <button type="button" class="saved" data-a="list">📁 Saved ${v.label.toLowerCase()}s</button>
-        <button type="button" class="saved" data-a="pick">👤 Saved customers</button>
+        <button type="button" class="saved" data-a="list">Saved ${v.label.toLowerCase()}s</button>
+        <button type="button" class="saved" data-a="pick">Saved customers</button>
       </div>
       ${liveSummary}
       ${itemsSection}
@@ -1624,7 +1935,49 @@ function paginate(items){
 }
 
 const TPL={
-  receipt:d=>`<div class="document doc-receipt">${half(d)}<div class="cut"><span>✂</span><i></i></div>${half(d)}</div>`,
+  receipt(d){
+    const tc=themeCls();
+    const amt=num(d.amount);
+    return`<div class="document doc-receipt ${tc}">
+      <div class="doc-accent-bar"></div>
+      <div class="doc-body">
+        ${exHeader('PAYMENT RECEIPT',d)}
+        ${exCust(d)}
+        <div class="ex-subject">Received with thanks from <b>${v(d.name)}</b> the payment detailed below at <b>${esc(branch)}</b> branch:</div>
+
+        <div class="rcp-hero">
+          <div class="rcp-box">
+            <div class="rcp-box-hd">Payment Description</div>
+            <div class="rcp-box-bd">${ml(d.receiptfor)}</div>
+          </div>
+          <div class="rcp-amt-card">
+            <div class="rcp-amt-k">Amount Received (NPR)</div>
+            <div class="rcp-amt-v">Rs. ${money(amt)}/-</div>
+            <div class="rcp-amt-s">Inclusive of applicable taxes</div>
+          </div>
+        </div>
+
+        <table class="rcp-meta-tbl">
+          <tbody>
+            <tr><td>Receipt Number</td><td><b>${v(d.voucher)}</b></td></tr>
+            <tr><td>Branch Location</td><td>${esc(branch)}</td></tr>
+            <tr><td>Date Issued</td><td>${fdate(d.date)}</td></tr>
+            <tr><td>Received By</td><td>${v(d.staff)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="ex-words-box" style="margin-top:14px"><b>Amount in Words</b>${words(amt)}</div>
+        <div class="rcp-note">This is an official payment acknowledgement issued by Pranish Apple Store and Service Centre Pvt. Ltd.</div>
+
+        <div class="ex-spacer"></div>
+        ${exFooter('receipt',d)}
+        <div class="ex-page-foot">
+          <span><b>Pranish Apple Store</b> &middot; ${esc(branch)} &middot; 9708080830</span>
+          <span>Official Payment Receipt &middot; <b>Page 1 of 1</b></span>
+        </div>
+      </div>
+    </div>`;
+  },
 
   quotation(d){
     const it=d.items||[];
@@ -1641,6 +1994,8 @@ const TPL={
         tr.push(`<tr><td class="c">${k}</td><td>${ml(x.description)}</td><td class="c">${num(x.qty)}</td><td class="rt" style="width:104px">${money(x.rate)}</td><td class="rt" style="width:124px"><b>${money(amt)}</b></td></tr>`);
       });
       if(!last)tr.push(`<tr class="cf"><td></td><td colspan="3" class="rt">Carried Forward</td><td class="rt">${money(run)}/-</td></tr>`);
+      // Stretch table down the page like a classic invoice even with 1 item
+      tr.push('<tr class="qt-fill" aria-hidden="true"><td class="c"></td><td></td><td class="c"></td><td class="rt"></td><td class="rt"></td></tr>');
 
       const subBar=first?exCust(d):`<div class="ex-cont-bar"><span><b>Quotation No:</b> ${v(d.voucher)}</span><span><b>Date:</b> ${fdate(d.date)}</span><span><b>Customer:</b> ${v(d.name)}</span></div>`;
       const showSub=calc.discount>0||prefs.showVatBreakdown;
@@ -1669,8 +2024,7 @@ const TPL={
             ${!last?`<div class="ex-t-cf"><span>Carried Forward to Page ${pi+2}</span><span>Rs. ${money(run)}/-</span></div>`:''}
           </div>
           ${totalsHtml}
-          <div class="ex-spacer"></div>
-          ${last?exFooter('quotation',d):''}
+          ${last?`<div style="margin-top:12px">${exFooter('quotation',d)}</div>`:''}
           <div class="ex-page-foot">
             <span><b>Pranish Apple Store</b> &middot; ${esc(branch)} &middot; 9708080830</span>
             <span>${last?'Thank you for your business':'Continued on next page'} &middot; <b>Page ${pi+1} of ${n}</b></span>
@@ -1781,12 +2135,15 @@ function refresh(){
   updateLiveSummary();
   fit();
   const el=$('doc').firstElementChild;
-  const overflow=t==='receipt'
-    ?[...el.querySelectorAll('.half')].some(h=>h.scrollHeight>h.clientHeight+1)
-    :t==='emi'
-      ?el.scrollHeight>el.clientHeight+1
-      :[...el.querySelectorAll('.doc-quotation')].some(h=>h.scrollHeight>h.clientHeight+1);
+  const overflow=t==='quotation'
+    ?[...el.querySelectorAll('.doc-quotation')].some(h=>h.scrollHeight>h.clientHeight+1)
+    :el.scrollHeight>el.clientHeight+1;
   $('warn').hidden=!overflow;
+  // Refresh compact pill summaries inside collapsed "Additional Details" blocks
+  const pillHtml=arr=>arr.filter(Boolean).map(x=>`<span class="rare-meta-pill">${esc(x)}</span>`).join('');
+  if($('r_rare_pills'))$('r_rare_pills').innerHTML=pillHtml([$('r_date')?.value,$('r_staff')?.value]);
+  if($('q_rare_pills'))$('q_rare_pills').innerHTML=pillHtml([$('q_date')?.value,$('q_validity')?.value?`Valid ${$('q_validity').value}d`:'',$('q_staff')?.value,$('q_subject')?.value]);
+  if($('e_rare_pills'))$('e_rare_pills').innerHTML=pillHtml([$('e_date')?.value,$('e_validity')?.value?`Valid ${$('e_validity').value}d`:'',$('e_brand')?.value,$('e_lender')?.value,$('e_staff')?.value]);
   const e=S[t].id!==null,b=$('badge');
   b.hidden=!e;b.className='badge edit';
   b.textContent='Editing '+($(T[t].p+'_voucher')?.value||T[t].label);
@@ -1799,7 +2156,12 @@ function bar(){
 function setTab(t){
   S.tab=t;
   document.body.classList.remove('sp');
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.tab').forEach(b=>{
+    const active=b.dataset.tab===t;
+    b.classList.toggle('on',active);
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',String(active));
+  });
   Object.keys(T).forEach(k=>$('p_'+k).hidden=k!==t);
   refresh();
   scrollTo(0,0);
@@ -1808,7 +2170,11 @@ function setBranch(b){
   if(!BRANCHES.includes(b))return;
   branch=b;$('branch').value=b;
   try{localStorage.setItem('documentBranch',b)}catch{}
-  if(S.emi.id===null&&$('e_voucher'))$('e_voucher').value=nextVoucher('emi',branch);
+  // Always auto-assign branch-based sequential number on unsaved docs across all 3 types
+  Object.keys(T).forEach(k=>{
+    const inp=$(T[k].p+'_voucher');
+    if(S[k].id===null&&inp)inp.value=nextVoucher(k,branch);
+  });
   refresh();
 }
 function syncThemeButtons(){
@@ -1830,14 +2196,20 @@ async function syncDocsFromCloud(){
     const remoteTotal=remote.receipt.length+remote.quotation.length+remote.emi.length;
     const localTypes=['receipt','quotation','emi'];
     const localTotal=localTypes.reduce((s,t)=>s+getDB(t).length,0);
-    if(remoteTotal===0&&localTotal>0){
-      for(const t of localTypes){for(const doc of getDB(t)){await cloud.upsertDoc(t,doc)}}
+    const initialized=localStorage.getItem('docs_cloud_initialized')==='1';
+    if(remoteTotal===0&&localTotal>0&&!initialized){
+      await Promise.all(localTypes.flatMap(t=>getDB(t).map(doc=>cloud.upsertDoc(t,doc))));
+      try{localStorage.setItem('docs_cloud_initialized','1')}catch{}
       setCloudStatus('live','Cloud synced');
     }else{
       localTypes.forEach(t=>{try{setDB(t,remote[t]||[])}catch{}});
+      try{localStorage.setItem('docs_cloud_initialized','1')}catch{}
       setCloudStatus('live','Cloud live');
     }
-    if(S.emi.id===null&&$('e_voucher')&&!S.emi.dirty)$('e_voucher').value=nextVoucher('emi',branch);
+    Object.keys(T).forEach(k=>{
+      const inp=$(T[k].p+'_voucher');
+      if(S[k].id===null&&inp&&!S[k].dirty)inp.value=nextVoucher(k,branch);
+    });
     if($('modal').classList.contains('on'))drawList();
   }catch(error){
     console.error('Unable to sync documents from Supabase:',error);
@@ -1845,15 +2217,36 @@ async function syncDocsFromCloud(){
   }
 }
 
+const STAFF_DEFAULT='Nawaraj Dhital';
+function getCachedStaff(){
+  try{
+    const saved=String(localStorage.getItem('cachedStaffName')||'').trim();
+    return saved||STAFF_DEFAULT;
+  }catch{return STAFF_DEFAULT}
+}
+function saveCachedStaff(name){
+  const clean=String(name||'').trim();
+  if(!clean)return;
+  try{localStorage.setItem('cachedStaffName',clean)}catch{}
+  // Keep unsaved tabs synced to the same device-cached Prepared By / Received By name
+  Object.keys(T).forEach(k=>{
+    const el=$(T[k].p+'_staff');
+    if(el&&k!==S.tab&&S[k].id===null)el.value=clean;
+  });
+}
+
 /* ---------- actions ---------- */
-function newDoc(t,force){
-  if(!force&&S[t].dirty&&!confirm('Discard unsaved changes?'))return;
+async function newDoc(t,force){
+  if(!force&&S[t].dirty){
+    const ok=window.AppUI?.confirm?await window.AppUI.confirm({title:'Discard unsaved changes?',message:'Your current edits have not been saved yet.',confirmLabel:'Discard',danger:true}):confirm('Discard unsaved changes?');
+    if(!ok)return;
+  }
   document.querySelectorAll(`#p_${t} [data-k]`).forEach(e=>e.value='');
   const p=T[t].p;
   $(p+'_voucher').value=nextVoucher(t);
   const n=new Date();
   $(p+'_date').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  $(p+'_staff').value=localStorage.getItem('cachedStaffName')||'Nawaraj Dhital';
+  $(p+'_staff').value=getCachedStaff();
   if(t==='quotation'){
     $('q_validity').value=7;
     $('q_discount').value=0;
@@ -1874,12 +2267,13 @@ function newDoc(t,force){
 }
 function save(t,asNew){
   const d=read(t),db=getDB(t);
-  if(asNew){d.voucher=nextVoucher(t,branch);write(t,d);S[t].id=null}
-  const no=String(d.voucher).trim();
-  if(!no)return toast('Enter a document number first.',1);
-  if(db.some(x=>String(x.voucher).toLowerCase()===no.toLowerCase()&&x.id!==S[t].id)){
-    return toast(`${no} already exists. Use a different number.`,1);
+  // Enforce system-assigned incremental number on new/duplicated docs (never user-edited)
+  if(asNew||S[t].id===null){
+    d.voucher=nextVoucher(t,branch);
+    $(T[t].p+'_voucher').value=d.voucher;
+    if(asNew)S[t].id=null;
   }
+  const no=String(d.voucher).trim();
   const doc={...d,voucher:no,id:S[t].id||Date.now().toString(),branch};
   if(t==='receipt')doc.amount=num(d.amount);
   if(t==='quotation')doc.amount=quoteCalc(d).grand;
@@ -1898,15 +2292,24 @@ function save(t,asNew){
       });
   }
 }
-function loadDoc(t,id){
+async function loadDoc(t,id){
   const d=getDB(t).find(x=>x.id===id);if(!d)return;
-  if(S[t].dirty&&!confirm('Discard unsaved changes?'))return;
+  if(S[t].dirty){
+    const ok=window.AppUI?.confirm?await window.AppUI.confirm({title:'Discard unsaved changes?',message:'Opening another document will discard your current unsaved edits.',confirmLabel:'Discard',danger:true}):confirm('Discard unsaved changes?');
+    if(!ok)return;
+  }
   if(d.branch&&BRANCHES.includes(d.branch))setBranch(d.branch);
-  write(t,d);S[t].id=id;S[t].dirty=false;closeModal();setTab(t);
+  write(t,d);
+  const staffEl=$(T[t].p+'_staff');
+  if(staffEl&&!String(staffEl.value||'').trim())staffEl.value=getCachedStaff();
+  S[t].id=id;S[t].dirty=false;closeModal();setTab(t);
 }
-function duplicateDoc(t,id){
+async function duplicateDoc(t,id){
   const d=getDB(t).find(x=>x.id===id);if(!d)return;
-  if(S[t].dirty&&!confirm('Discard unsaved changes?'))return;
+  if(S[t].dirty){
+    const ok=window.AppUI?.confirm?await window.AppUI.confirm({title:'Discard unsaved changes?',message:'Duplicating will replace your current unsaved edits.',confirmLabel:'Discard',danger:true}):confirm('Discard unsaved changes?');
+    if(!ok)return;
+  }
   if(d.branch&&BRANCHES.includes(d.branch))setBranch(d.branch);
   const copy={...d,voucher:nextVoucher(t,d.branch||branch)};
   write(t,copy);S[t].id=null;S[t].dirty=true;closeModal();setTab(t);toast('Duplicated as '+copy.voucher);
@@ -1945,9 +2348,11 @@ function drawList(){
     </div>
   </div>`).join(''):`<div class="empty">${q?'Nothing matches your search.':'No documents saved yet.'}</div>`;
 }
-function delDoc(id){
+async function delDoc(id){
   const t=S.tab,d=getDB(t).find(x=>x.id===id);
-  if(!d||!confirm(`Delete ${d.voucher}? This cannot be undone.`))return;
+  if(!d)return;
+  const ok=window.AppUI?.confirm?await window.AppUI.confirm({title:`Delete ${d.voucher}?`,message:'This permanently removes the document from this device and Supabase.',confirmLabel:'Delete',danger:true}):confirm(`Delete ${d.voucher}? This cannot be undone.`);
+  if(!ok)return;
   setDB(t,getDB(t).filter(x=>x.id!==id));
   if(S[t].id===id){S[t].id=null;refresh()}
   drawList();toast('Deleted');
@@ -2177,7 +2582,7 @@ document.addEventListener('input',e=>{
   if(el.id==='srch')return drawList();
   if(!el.closest('.panel'))return;
   if(el.dataset.i!==undefined)S.items[+el.dataset.i][el.dataset.f]=el.value;
-  if(el.dataset.k==='staff')try{localStorage.setItem('cachedStaffName',el.value)}catch{}
+  if(el.dataset.k==='staff')saveCachedStaff(el.value);
   // Smart storage auto-extract when choosing an EMI model (supports 8/128GB or 256GB)
   if(el.id==='e_model'&&$('e_storage')&&!$('e_storage').value.trim()){
     const m=el.value.match(/\b(\d+\s*\/\s*\d+\s*(?:GB|TB)|\d+\s*(?:GB|TB))\b/i);

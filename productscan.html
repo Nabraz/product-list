@@ -2,23 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Physical Stock Inspector</title>
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="Pranishicon-192.png">
+<link rel="icon" type="image/png" href="Pranishicon-192.png">
+<link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://docs.google.com" crossorigin>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="design-system.css">
+<script src="appCore.js"></script>
 <script src="physicalStockSync.js"></script>
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" type="text/javascript"></script>
 <style>
 body{background:#eef2f7;color:#0f172a;font-family:"Inter",system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-.app-shell{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;position:relative;background:#f8fafc}
-.scan-header{background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #dce3ec;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;position:sticky;top:0;z-index:50;box-shadow:0 1px 3px rgba(15,23,42,.06)}
-.scan-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.scan-pill{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:6px 10px;border-radius:9px;font-size:11.5px;font-weight:700;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.app-shell{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;position:relative;background:var(--ds-bg)}
+.scan-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.scan-pill{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:6px 10px;border-radius:9px;font-size:12px;font-weight:700;text-decoration:none;border:1px solid transparent;white-space:nowrap}
 main{padding:12px 12px calc(48px + max(env(safe-area-inset-bottom),20px));display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
 .scan-col-left,.scan-col-right{display:flex;flex-direction:column;gap:12px;min-width:0}
 .scan-panel{background:#fff;border:1px solid #dce3ec;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
-.scan-input{min-height:42px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;transition:border-color .15s,box-shadow .15s}
-.scan-input:focus{outline:none;border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.14)}
-.scan-btn{min-height:42px;border-radius:10px;font-weight:700;transition:transform .1s,background .15s}
+.scan-input{min-height:44px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;transition:border-color .15s,box-shadow .15s}
+.scan-input:focus-visible{outline:2px solid #2563eb;outline-offset:1px;border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.scan-btn{min-height:44px;border-radius:10px;font-weight:700;transition:transform .1s,background .15s}
 .scan-btn:active{transform:scale(0.98)}
 .dense-table{font-size:11.5px;border-collapse:collapse;width:100%}.dense-table th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:7px 8px;background:#1e293b;color:#fff;font-weight:700;text-align:left;white-space:nowrap}.dense-table td{padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:middle}.dense-table tr:hover td{background:#f8fafc}.product-name{font-size:12px;color:#0f172a;font-weight:600;line-height:1.35}.warehouse-highlight{background:#eef2ff!important;border-color:#4f46e5!important;box-shadow:0 0 0 2px rgba(79,70,229,.18)}.warehouse-highlight-label{color:#3730a3!important;font-weight:800!important}#reader{max-height:300px}#reader video{max-height:250px;border-radius:10px;object-fit:cover}#reader__dashboard{padding:4px!important;margin:0!important}#reader__dashboard_section,#reader__dashboard_section_csr{margin:0!important;padding:2px 4px!important;min-height:0!important}#reader__header_message{display:none!important}#reader__scan_region{min-height:0!important;max-height:260px;padding:0!important}#reader__scan_region video{max-height:250px!important;object-fit:cover!important}#reader button,#reader select{font-size:12px!important;padding:6px 10px!important;min-height:34px!important;border-radius:8px!important}
 
@@ -32,32 +40,61 @@ main{padding:12px 12px calc(48px + max(env(safe-area-inset-bottom),20px));displa
 .scan-card-success{animation:scanCardPulse .85s ease-out 1}
 @keyframes scanCardPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.0)}20%{box-shadow:0 0 0 4px rgba(34,197,94,.55)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 
-@media(min-width:760px){.app-shell{max-width:960px}.scan-header{flex-direction:row;align-items:center;justify-content:space-between;padding:12px 18px}}
-@media(min-width:1024px){body{padding:20px 24px}.app-shell{max-width:1320px;min-height:calc(100vh - 40px);border:1px solid #dce3ec;border-radius:18px;overflow:hidden;box-shadow:0 12px 36px rgba(15,23,42,.08)}.scan-header{padding:12px 22px}main{padding:18px 22px 28px;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:18px}.scan-col-right{position:sticky;top:76px}.dense-table{font-size:12px}.dense-table th,.dense-table td{padding:7px 10px}}
+@media(min-width:760px){.app-shell{max-width:960px}}
+@media(min-width:1024px){body{padding:20px 24px}.app-shell{max-width:1320px;min-height:calc(100vh - 40px);border:1px solid var(--ds-border);border-radius:18px;overflow:hidden;box-shadow:var(--ds-shadow-md)}main{padding:18px 22px 28px;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:18px}.scan-col-right{position:sticky;top:84px}.dense-table{font-size:12px}.dense-table th,.dense-table td{padding:7px 10px}}
 </style>
 </head>
 <body>
+<a href="#main-content" class="ds-skip-link">Skip to main content</a>
 <div class="app-shell">
-<header class="scan-header">
- <div class="scan-header-row">
-  <div class="flex items-center gap-2 min-w-0">
-   <a href="index.html" class="scan-pill bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200" aria-label="Home"><span aria-hidden="true">⌂</span><span>Home</span></a>
-   <h1 class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap">Stock Inspector</h1>
+<header class="ps-header">
+ <div class="ps-header-inner">
+  <div class="ps-header-top">
+   <a href="index.html" class="ps-brand">
+    <span class="ps-brand-icon">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+    </span>
+    <div class="ps-brand-text">
+     <h1 class="ps-brand-title">Stock Inspector</h1>
+     <p id="syncBadge" role="status" aria-live="polite" class="ps-brand-sub">Checking stock…</p>
+    </div>
+   </a>
+   <div class="ps-header-controls">
+    <div data-theme-switch></div>
+   </div>
   </div>
-  <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 shrink-0" for="defaultWarehouse">
-   <span>Default</span>
-   <select id="defaultWarehouse" class="max-w-[145px] rounded-lg bg-slate-50 border border-slate-300 px-2 py-1.5 text-[11px] text-slate-800" aria-label="Default warehouse"></select>
-  </label>
- </div>
- <div class="scan-header-row">
-  <div id="syncBadge" role="status" aria-live="polite" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-mono truncate max-w-full">Checking stock…</div>
-  <div class="flex items-center gap-1.5 shrink-0">
-   <a href="stockverification.html" class="scan-pill bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100">📋 Verify</a>
-   <button id="syncStockButton" onclick="syncPhysicalStock(true)" class="scan-pill bg-blue-600 border-blue-600 text-white hover:bg-blue-700">Sync Stock</button>
-  </div>
+  <nav class="ps-nav-row" aria-label="App suite navigation">
+   <a href="index.html" class="ps-pill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+    <span>Inventory</span>
+   </a>
+   <a href="DocumentGenerator.html" class="ps-pill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+    <span>Docs</span>
+   </a>
+   <a href="stockverification.html" class="ps-pill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 12 2 2 4-4"/><path d="M8 4V2"/><path d="M16 4V2"/></svg>
+    <span>Verify</span>
+   </a>
+   <a href="productscan.html" class="ps-pill is-active" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+    <span>Scan</span>
+   </a>
+   <span class="ps-nav-spacer"></span>
+   <button id="syncStockButton" onclick="syncPhysicalStock(true)" class="ps-pill is-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    <span>Sync Stock</span>
+   </button>
+  </nav>
  </div>
 </header>
-<main>
+<div class="scan-header-row">
+ <label class="flex items-center gap-2 text-xs font-semibold text-slate-600" for="defaultWarehouse">
+  <span>Default warehouse</span>
+  <select id="defaultWarehouse" class="rounded-lg bg-slate-50 border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800" aria-label="Default warehouse"></select>
+ </label>
+</div>
+<main id="main-content" tabindex="-1">
  <div class="scan-col-left">
   <!-- CAMERA / SCANNER -->
   <div id="scanCard" class="scan-panel bg-slate-100">
@@ -65,7 +102,7 @@ main{padding:12px 12px calc(48px + max(env(safe-area-inset-bottom),20px));displa
     <div id="reader" class="w-full bg-slate-900 rounded-xl overflow-hidden"></div>
     <div id="scanFlash" aria-hidden="true"><span class="scan-flash-check">✓</span></div>
    </div>
-   <div id="scanStatus" class="text-[10px] text-center text-slate-500 pt-1.5 font-medium">Starting camera…</div>
+   <div id="scanStatus" role="status" aria-live="polite" class="text-[11px] text-center text-slate-600 pt-1.5 font-medium">Starting camera…</div>
   </div>
 
   <section class="scan-panel space-y-2"><label for="codeInput" class="text-[10.5px] font-extrabold uppercase tracking-wider text-indigo-700 block">🏷️ Item Code Search (All Batches)</label><div class="flex gap-2"><input type="text" id="codeInput" placeholder="Enter exact Item Code (e.g. 111.1)…" class="scan-input min-w-0 flex-1 px-3 py-2 text-xs font-mono"><button onclick="searchByCodeManual()" class="scan-btn px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs shrink-0">Inspect</button></div></section>
@@ -78,7 +115,7 @@ main{padding:12px 12px calc(48px + max(env(safe-area-inset-bottom),20px));displa
   <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 border border-slate-200 p-2.5 rounded-xl"><div><span class="text-[9.5px] font-semibold text-slate-500 block">AVG RATE</span><b id="resRate" class="text-xs text-slate-900"></b></div><div><span class="text-[9.5px] font-semibold text-slate-500 block">ALL QTY</span><b id="res4WhQty" class="text-xs text-indigo-700"></b></div><div><span class="text-[9.5px] font-semibold text-slate-500 block">TOTAL VALUE</span><b id="res4WhVal" class="text-xs text-emerald-700"></b></div></div>
   <div><h3 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Warehouse Distribution</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="warehouseBreakdownGrid"></div></div>
   <div class="pt-2.5 border-t border-slate-200"><h3 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Batch Breakdown</h3><div class="overflow-x-auto rounded-xl border border-slate-200"><table class="dense-table"><thead><tr><th>Batch / ID</th><th>Rate</th><th>City Center</th><th>Apple Store JWL</th><th>LMC</th><th>New Road</th><th>Total</th></tr></thead><tbody id="batchTableBody"></tbody></table></div></div></section>
-  <div id="notFoundCard" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs text-center font-semibold">No matching product found.</div>
+  <div id="notFoundCard" role="alert" aria-live="polite" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs text-center font-semibold">No matching product found.</div>
   <section class="scan-panel space-y-3"><div class="border-b border-slate-200 pb-2 flex justify-between items-center"><h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">📊 Physical Stock Summary</h3><span class="text-[10px] font-semibold text-slate-500">4 Warehouses</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><span class="text-[9.5px] font-semibold text-slate-500 block uppercase">Unique Item Codes</span><b id="statTotalItems" class="text-sm text-slate-900">0</b></div><div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><span class="text-[9.5px] font-semibold text-slate-500 block uppercase">Aggregate Qty</span><b id="statTotalQty" class="text-sm text-indigo-700">0 Pcs</b></div><div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 col-span-2 sm:col-span-1"><span class="text-[9.5px] font-semibold text-slate-500 block uppercase">Total Stock Valuation</span><b id="statTotalValue" class="text-sm text-emerald-700">Rs. 0.00</b></div></div><div><span class="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider block mb-1.5">Warehouse Distribution</span><div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="statWarehouseGrid"></div></div></section>
  </div>
 </main></div>
@@ -99,10 +136,11 @@ function parseQuantity(value){if(typeof value==='number')return Number.isFinite(
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initWarehouseSelector(){const select=document.getElementById('defaultWarehouse');select.innerHTML=TARGET_WAREHOUSES.map(w=>`<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('');const saved=localStorage.getItem(DEFAULT_WAREHOUSE_KEY);defaultWarehouseId=TARGET_WAREHOUSES.some(w=>w.id===saved)?saved:TARGET_WAREHOUSES[0].id;select.value=defaultWarehouseId;select.addEventListener('change',()=>{defaultWarehouseId=select.value;localStorage.setItem(DEFAULT_WAREHOUSE_KEY,defaultWarehouseId);refreshWarehouseHighlights()})}
 function refreshWarehouseHighlights(){document.querySelectorAll('[data-warehouse-id]').forEach(el=>{const selected=el.dataset.warehouseId===defaultWarehouseId;el.classList.toggle('warehouse-highlight',selected);el.classList.toggle('warehouse-highlight-label',selected)})}
-function setSyncBadge(message,kind='success',details=''){const badge=document.getElementById('syncBadge');badge.textContent=message;badge.title=details;badge.className='text-[9px] px-2 py-1 rounded-full font-mono border '+(kind==='error'?'bg-red-50 text-red-700 border-red-200':kind==='loading'?'bg-blue-50 text-blue-700 border-blue-200':'bg-emerald-50 text-emerald-700 border-emerald-200')}
+function setSyncBadge(message,kind='success',details=''){const badge=document.getElementById('syncBadge');if(!badge)return;badge.textContent=message;badge.title=details;badge.className='ps-brand-sub'+(kind==='error'?' is-error':'')}
 function loadCachedData(){try{const cached=window.PhysicalStockSync?.readCache();if(cached){rawPhysicalProducts=cached.products;calculateGlobalStatistics();const synced=cached.syncedAt?new Date(cached.syncedAt).toLocaleString():'';setSyncBadge(`${formatNumber(rawPhysicalProducts.length)} Batches${synced?' · '+synced:''}`);return}}catch(error){console.error('Unable to load cached physical stock:',error)}setSyncBadge('No cached stock','error')}
 async function syncPhysicalStock(force=false){const button=document.getElementById('syncStockButton');if(button)button.disabled=true;setSyncBadge('Syncing from Google Sheets…','loading');try{if(!window.PhysicalStockSync)throw new Error('Stock sync service is unavailable.');const {products,syncedAt}=await window.PhysicalStockSync.ensureFresh(force);rawPhysicalProducts=products;calculateGlobalStatistics();setSyncBadge(`${formatNumber(products.length)} Batches · ${new Date(syncedAt).toLocaleString()}`,'success');}catch(error){console.error('Unable to sync physical stock:',error);try{const cached=window.PhysicalStockSync?.readCache();if(cached){rawPhysicalProducts=cached.products;calculateGlobalStatistics();setSyncBadge(`${formatNumber(cached.products.length)} Batches · sync failed`,'error',error.message)}else setSyncBadge('Stock sync failed','error',error.message)}catch(cacheError){console.error('Unable to read cached physical stock after sync failure:',cacheError);setSyncBadge('Stock sync failed','error',error.message)}}finally{if(button)button.disabled=false}}
-function consolidateItemRows(rows){if(!rows?.length)return null;const p=rows[0],item={name:p['ITEM NAME']||p.productName||'Unnamed Product',code:p['ITEM CODE']||p.itemCode||'N/A',category:p.CATEGORY||p.category||'General',mainGroup:p['MAIN GROUP']||p.mainGroup||'',supplier:p.SUPPLIER||p.supplier||'N/A',unit:p.UNIT||p.unit||'Pcs.',whTotals:{},totalQty:0,totalValue:0,batchDetails:[],batchCount:rows.length};TARGET_WAREHOUSES.forEach(w=>item.whTotals[w.id]=0);rows.forEach(r=>{const rate=parseQuantity(r.RATE??r.rate),whs={};let rowQty=0;TARGET_WAREHOUSES.forEach(w=>{const q=parseQuantity(r[w.id]);whs[w.id]=q;item.whTotals[w.id]+=q;rowQty+=q});item.totalQty+=rowQty;item.totalValue+=rowQty*rate;item.batchDetails.push({batchName:r.BATCH||r.batch||r.BATCHID||r.batchid||'Default Batch',rate,rowQty,whs})});item.avgRate=item.totalQty?item.totalValue/item.totalQty:parseQuantity(p.RATE??p.rate);return item}
+function getVatMult(row){return window.AppCore?.getVatMultiplier?window.AppCore.getVatMultiplier(row):1.0}
+function consolidateItemRows(rows){if(!rows?.length)return null;const p=rows[0],vatMult=getVatMult(p),item={name:p['ITEM NAME']||p.productName||'Unnamed Product',code:p['ITEM CODE']||p.itemCode||'N/A',category:p.CATEGORY||p.category||'General',mainGroup:p['MAIN GROUP']||p.mainGroup||'',supplier:p.SUPPLIER||p.supplier||'N/A',unit:p.UNIT||p.unit||'Pcs.',vatMult,whTotals:{},totalQty:0,totalValue:0,batchDetails:[],batchCount:rows.length};TARGET_WAREHOUSES.forEach(w=>item.whTotals[w.id]=0);rows.forEach(r=>{const m=getVatMult(r),rate=parseQuantity(r.RATE??r.rate)*m,whs={};let rowQty=0;TARGET_WAREHOUSES.forEach(w=>{const q=parseQuantity(r[w.id]);whs[w.id]=q;item.whTotals[w.id]+=q;rowQty+=q});item.totalQty+=rowQty;item.totalValue+=rowQty*rate;item.batchDetails.push({batchName:r.BATCH||r.batch||r.BATCHID||r.batchid||'Default Batch',rate,rowQty,whs})});item.avgRate=item.totalQty?item.totalValue/item.totalQty:parseQuantity(p.RATE??p.rate)*vatMult;return item}
 function searchByCodeManual(){document.getElementById('fieldSearchInput').value='';const q=document.getElementById('codeInput').value.trim().toLowerCase();if(!q)return;const matches=rawPhysicalProducts.filter(r=>[r['ITEM CODE']||r.itemCode,r.BATCH||r.batch,r.BATCHID||r.batchid].some(v=>String(v||'').trim().toLowerCase()===q));hideCandidates();if(!matches.length)return showNotFound();const code=String(matches[0]['ITEM CODE']||matches[0].itemCode||'').trim().toLowerCase();const rows=code?rawPhysicalProducts.filter(r=>String(r['ITEM CODE']||r.itemCode||'').trim().toLowerCase()===code):matches;renderSelectedConsolidatedProduct(consolidateItemRows(rows))}
 function searchByFieldsManual(){document.getElementById('codeInput').value='';const q=document.getElementById('fieldSearchInput').value;if(!q.trim())return;const tokens=q.toLowerCase().trim().split(/\s+/);const matches=rawPhysicalProducts.filter(r=>{const text=[r['ITEM NAME']||r.productName,r.SUPPLIER||r.supplier,r.CATEGORY||r.category,r['MAIN GROUP']||r.mainGroup].join(' ').toLowerCase();return tokens.every(t=>text.includes(t))});const groups=new Map();matches.forEach(r=>{const code=String(r['ITEM CODE']||r.itemCode||r['ITEM NAME']||'').trim();if(!groups.has(code))groups.set(code,[]);groups.get(code).push(r)});const list=[...groups.values()].map(consolidateItemRows);if(!list.length){hideCandidates();showNotFound()}else if(list.length===1){hideCandidates();renderSelectedConsolidatedProduct(list[0])}else{renderCandidateList(list);renderSelectedConsolidatedProduct(list[0])}}
 function renderCandidateList(list){document.getElementById('candidateCount').textContent=`Matching Products (${formatNumber(list.length)})`;document.getElementById('candidateItemsContainer').innerHTML=list.map((item,i)=>`<button onclick="selectCandidate(${i})" class="w-full text-left p-2 rounded-lg bg-gray-50 border flex justify-between gap-2"><span class="min-w-0"><span class="block text-xs font-semibold truncate">${escapeHtml(item.name)}</span><span class="text-[10px] text-gray-500">${escapeHtml(item.code)} · ${formatNumber(item.batchCount)} batches</span></span><span class="text-right shrink-0 text-xs font-bold">${formatNumber(item.totalQty)} ${escapeHtml(item.unit)}<span class="block text-[9px] text-gray-500">Rs. ${formatNumber(item.avgRate)}</span></span></button>`).join('');window.activeCandidates=list;document.getElementById('candidateListCard').classList.remove('hidden')}
@@ -110,7 +148,7 @@ function selectCandidate(i){if(window.activeCandidates?.[i])renderSelectedConsol
 function hideCandidates(){document.getElementById('candidateListCard').classList.add('hidden')}
 function showNotFound(){document.getElementById('resultCard').classList.add('hidden');document.getElementById('notFoundCard').classList.remove('hidden')}
 function renderSelectedConsolidatedProduct(item){if(!item)return;[['resName',item.name],['resCode',item.code],['resSupplier',item.supplier],['resCategory',item.category],['resMainGroup',item.mainGroup],['resBatchCount',`${formatNumber(item.batchCount)} Batch(es)`],['resRate',`Rs. ${formatNumber(item.avgRate)}`],['res4WhQty',`${formatNumber(item.totalQty)} ${item.unit}`],['res4WhVal',`Rs. ${formatNumber(item.totalValue)}`]].forEach(([id,value])=>document.getElementById(id).textContent=value);document.getElementById('warehouseBreakdownGrid').innerHTML=TARGET_WAREHOUSES.map(w=>`<div data-warehouse-id="${escapeHtml(w.id)}" class="p-2.5 rounded-lg border bg-gray-50"><span class="text-[9px] uppercase text-gray-500 block truncate">${escapeHtml(w.name)}</span><b class="text-sm block mt-0.5">${formatNumber(item.whTotals[w.id])} <small class="font-normal text-gray-500">${escapeHtml(item.unit)}</small></b></div>`).join('');document.getElementById('batchTableBody').innerHTML=item.batchDetails.map(b=>`<tr><td class="font-mono font-bold">${escapeHtml(b.batchName)}</td><td class="tabular-nums">Rs. ${formatNumber(b.rate)}</td>${TARGET_WAREHOUSES.map(w=>`<td data-warehouse-id="${escapeHtml(w.id)}" class="tabular-nums ${b.whs[w.id]<0?'font-bold text-red-600':b.whs[w.id]>0?'font-bold':''}">${formatNumber(b.whs[w.id])}</td>`).join('')}<td class="tabular-nums font-bold text-indigo-700">${formatNumber(b.rowQty)}</td></tr>`).join('');document.getElementById('resultCard').classList.remove('hidden');document.getElementById('notFoundCard').classList.add('hidden');refreshWarehouseHighlights()}
-function calculateGlobalStatistics(){const codes=new Set();let qty=0,value=0;const totals=Object.fromEntries(TARGET_WAREHOUSES.map(w=>[w.id,0]));rawPhysicalProducts.forEach(r=>{const code=String(r['ITEM CODE']||r.itemCode||r['ITEM NAME']||'').trim();if(code)codes.add(code);const rate=parseQuantity(r.RATE??r.rate);TARGET_WAREHOUSES.forEach(w=>{const q=parseQuantity(r[w.id]);totals[w.id]+=q;qty+=q;value+=q*rate})});document.getElementById('statTotalItems').textContent=formatNumber(codes.size);document.getElementById('statTotalQty').textContent=`${formatNumber(qty)} Pcs`;document.getElementById('statTotalValue').textContent=`Rs. ${formatNumber(value)}`;document.getElementById('statWarehouseGrid').innerHTML=TARGET_WAREHOUSES.map(w=>{const pct=qty?((totals[w.id]/qty)*100).toFixed(1):'0.0';return `<div data-warehouse-id="${escapeHtml(w.id)}" class="bg-gray-50 p-2 rounded-lg border"><div class="flex justify-between gap-1 text-[9px]"><span class="text-gray-500 font-semibold truncate">${escapeHtml(w.short)}</span><span>${pct}%</span></div><b class="text-xs block mt-1">${formatNumber(totals[w.id])} Pcs</b></div>`}).join('');refreshWarehouseHighlights()}
+function calculateGlobalStatistics(){const codes=new Set();let qty=0,value=0;const totals=Object.fromEntries(TARGET_WAREHOUSES.map(w=>[w.id,0]));rawPhysicalProducts.forEach(r=>{const code=String(r['ITEM CODE']||r.itemCode||r['ITEM NAME']||'').trim();if(code)codes.add(code);const rate=parseQuantity(r.RATE??r.rate)*getVatMult(r);TARGET_WAREHOUSES.forEach(w=>{const q=parseQuantity(r[w.id]);totals[w.id]+=q;qty+=q;value+=q*rate})});document.getElementById('statTotalItems').textContent=formatNumber(codes.size);document.getElementById('statTotalQty').textContent=`${formatNumber(qty)} Pcs`;document.getElementById('statTotalValue').textContent=`Rs. ${formatNumber(value)}`;document.getElementById('statWarehouseGrid').innerHTML=TARGET_WAREHOUSES.map(w=>{const pct=qty?((totals[w.id]/qty)*100).toFixed(1):'0.0';return `<div data-warehouse-id="${escapeHtml(w.id)}" class="bg-gray-50 p-2 rounded-lg border"><div class="flex justify-between gap-1 text-[9px]"><span class="text-gray-500 font-semibold truncate">${escapeHtml(w.short)}</span><span>${pct}%</span></div><b class="text-xs block mt-1">${formatNumber(totals[w.id])} Pcs</b></div>`}).join('');refreshWarehouseHighlights()}
 
 /* =========================================================
    SCANNER — BARCODE + QR
@@ -319,6 +357,19 @@ document.getElementById('fieldSearchInput').addEventListener('input', () => {
   clearTimeout(codeDebounce);
   fieldDebounce = setTimeout(searchByFieldsManual, 400);
 });
+function stopScanner() {
+  if (!qrScanner) return;
+  try {
+    if (typeof qrScanner.isScanning === 'boolean' ? qrScanner.isScanning : true) {
+      qrScanner.stop().catch(() => {});
+    }
+  } catch (_) {}
+}
+window.addEventListener('pagehide', stopScanner);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') stopScanner();
+});
+
 window.addEventListener('load', () => {
   initWarehouseSelector();
   loadCachedData();
