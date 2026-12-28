@@ -1,7 +1,7 @@
 /* Pranish Store — Service Worker (App Shell & Static Asset Cache) */
 'use strict';
 
-const CACHE_VERSION = 'pranish-inventory-v6';
+const CACHE_VERSION = 'pranish-inventory-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './secondHandCloud.js',
   './documentsCloud.js',
   './stockStudioCloud.js',
+  './vectorPdf.js',
   './mobilePdfPrint.js',
   './manifest.json',
   './Pranishicon-192.png'

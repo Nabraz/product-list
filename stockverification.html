@@ -1872,6 +1872,7 @@
 
 <script src="appCore.js"></script>
 <script src="physicalStockSync.js"></script>
+<script src="vectorPdf.js"></script>
 <script src="mobilePdfPrint.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="stockStudioCloud.js"></script>
@@ -3651,6 +3652,22 @@ function printVerificationSheet(button) {
     .replace(/^-|-$/g, "");
   const dateStamp = new Date().toISOString().slice(0, 10);
   const filename = `${safeName || "stock-verification"}-${dateStamp}.pdf`;
+  const isMobile = window.MobilePdfPrint ? window.MobilePdfPrint.isMobileDevice() : /iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '');
+  if (isMobile && window.VectorPdf && typeof window.VectorPdf.exportStockVerification === "function" && dept) {
+    const groups = (dept.groupIds || []).map(gid => getGroupById(gid)).filter(Boolean);
+    window.VectorPdf.exportStockVerification({
+      state,
+      dept,
+      groups,
+      getVisibleItems: getVisibleItemsForGroup,
+      getStockRecord,
+      computeClosing,
+      hasVal,
+      filename,
+      button
+    }).catch(() => window.print());
+    return;
+  }
   if (window.MobilePdfPrint) {
     window.MobilePdfPrint.printA4Pages({
       sourceEl: stage,

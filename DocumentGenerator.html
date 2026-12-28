@@ -18,6 +18,7 @@
 <script src="appCore.js"></script>
 <script src="physicalStockSync.js"></script>
 <script src="documentsCloud.js"></script>
+<script src="vectorPdf.js"></script>
 <script src="mobilePdfPrint.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -2361,8 +2362,8 @@ async function delDoc(id){
   }
 }
 
-/* ---------- print / PDF (uses MobilePdfPrint for iOS/Android!) ---------- */
-function printDoc(){
+/* ---------- print / PDF (direct vector PDF on mobile via jsPDF, native print on desktop) ---------- */
+function printDoc(btn){
   const t=S.tab;
   const sourceEl=$('doc').firstElementChild;
   if(!sourceEl)return toast('Nothing to print yet.',1);
@@ -2378,12 +2379,31 @@ function printDoc(){
     },{once:true});
     setTimeout(()=>window.print(),80);
   };
+  const isMobile=window.MobilePdfPrint?window.MobilePdfPrint.isMobileDevice():/iPad|iPhone|iPod|Android/i.test(navigator.userAgent||'');
+  if(isMobile&&window.VectorPdf&&typeof window.VectorPdf.exportDocument==='function'){
+    window.VectorPdf.exportDocument({
+      tab:t,
+      data:read(t),
+      branch,
+      prefs,
+      quoteCalc,
+      emiCalc,
+      fdate,
+      addDaysDate,
+      words,
+      formatStorage,
+      filename:fn,
+      button:btn
+    }).catch(()=>desktopPrint());
+    return;
+  }
   if(window.MobilePdfPrint&&typeof window.MobilePdfPrint.printA4Pages==='function'){
     window.MobilePdfPrint.printA4Pages({
       sourceEl,
-      pageSelector:t==='quotation'?'.doc-quotation':null,
+      pageSelector:t==='quotation'?'.doc-quotation':'.document',
       filename:fn,
-      desktopPrint
+      desktopPrint,
+      button:btn
     });
     return;
   }
@@ -2486,7 +2506,7 @@ function readExcel(file){
 const A={
   save:()=>save(S.tab),
   saveNew:()=>save(S.tab,1),
-  print:printDoc,
+  print:e=>printDoc(e),
   new:()=>newDoc(S.tab),
   list:openList,
   close:closeModal,

@@ -711,6 +711,36 @@ function installMobileTab() {
         console.error('Unable to print the mobile stock report:', error);
       }
     };
+    const isMobile = window.MobilePdfPrint ? window.MobilePdfPrint.isMobileDevice() : /iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '');
+    if (isMobile && window.VectorPdf && typeof window.VectorPdf.exportMobileStockReport === 'function') {
+      const raw = app.physicalStockProducts || app.physicalStock || [];
+      let items = getMobileStock(raw);
+      if (!mobileReportIncludesColors) {
+        const models = new Map();
+        items.forEach(item => {
+          const modelName = item.itemName.replace(/^(.*?(?:GB|TB))\s*\(.*/i, '$1').trim();
+          const identity = `${item.mainGroupKey}\u0000${modelName.toLowerCase()}`;
+          if (!models.has(identity)) {
+            models.set(identity, { ...item, itemCode: '', itemName: modelName, quantities: Object.fromEntries(MOBILE_REPORT_COLUMNS.map(column => [column.key, 0])) });
+          }
+          const model = models.get(identity);
+          MOBILE_REPORT_COLUMNS.forEach(column => { model.quantities[column.key] += item.quantities[column.key] || 0; });
+        });
+        items = [...models.values()];
+      }
+      const tree = groupMobileStock(items);
+      const reportDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      window.VectorPdf.exportMobileStockReport({
+        tree,
+        columns: MOBILE_REPORT_COLUMNS,
+        includeColors: mobileReportIncludesColors,
+        theme: mobileReportTheme,
+        reportDate,
+        filename,
+        button
+      }).catch(() => desktopPrint());
+      return;
+    }
     if (window.MobilePdfPrint) {
       window.MobilePdfPrint.printA4Pages({
         sourceEl: reportEl,
