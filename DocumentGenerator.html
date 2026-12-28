@@ -1398,14 +1398,11 @@ table{width:100%;border-collapse:collapse}
         </div>
       </a>
       <div class="ps-header-controls">
-        <div data-theme-switch></div>
+        <label for="branch" class="sr-only">Branch</label>
+        <select id="branch" aria-label="Store branch" style="background:var(--ds-surface-subtle);color:var(--ds-text);border:1px solid var(--ds-border);min-height:34px;max-width:142px;border-radius:9px;padding:4px 8px;font:700 12px var(--ds-font)"></select>
       </div>
     </div>
     <nav class="ps-nav-row" aria-label="App suite navigation">
-      <a href="index.html" class="ps-pill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-        <span>Inventory</span>
-      </a>
       <a href="DocumentGenerator.html" class="ps-pill is-active" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
         <span>Docs</span>
@@ -1423,10 +1420,6 @@ table{width:100%;border-collapse:collapse}
 </header>
 <div class="dg-subbar">
   <nav class="tabs" id="tabs" role="tablist" aria-label="Document types"></nav>
-  <div class="dg-branch-wrap">
-    <label for="branch" class="sr-only">Branch</label>
-    <select id="branch" aria-label="Store branch" style="background:var(--ds-surface);color:var(--ds-text);border:1px solid var(--ds-border);min-height:42px;border-radius:10px;padding:6px 10px;font-weight:700"></select>
-  </div>
 </div>
 
 <main id="main-content" class="wrap" tabindex="-1">

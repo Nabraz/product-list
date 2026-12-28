@@ -1,7 +1,7 @@
 /* Pranish Store — Service Worker (App Shell & Static Asset Cache) */
 'use strict';
 
-const CACHE_VERSION = 'pranish-inventory-v4';
+const CACHE_VERSION = 'pranish-inventory-v6';
 const APP_SHELL = [
   './',
   './index.html',
