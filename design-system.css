@@ -1062,7 +1062,41 @@ body {
 .ds-modal-body { margin: 0 0 var(--ds-space-5); font-size: var(--ds-text-base); color: var(--ds-text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
 .ds-modal-actions { display: flex; justify-content: flex-end; gap: var(--ds-space-2); flex-wrap: wrap; }
 
+/* ---------- Mobile Auto-Hide Header & Bars on Scroll ---------- */
+.ps-header {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  will-change: transform;
+}
+@media (max-width: 859px) {
+  /* Keep notch/status-bar area solidly colored even while the header slides out */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top);
+    background-color: var(--ds-header-bg);
+    z-index: calc(var(--ds-z-header) + 1);
+    pointer-events: none;
+  }
+  html.ps-chrome-hidden .ps-header {
+    transform: translateY(-100%);
+    box-shadow: none;
+  }
+  html.ps-chrome-hidden .app-nav {
+    transform: translate(-50%, 150%) !important;
+  }
+  html.ps-chrome-hidden .sv-mobile-bar {
+    transform: translateY(-100%);
+  }
+  .sv-mobile-bar {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 @media print {
+  body::before,
   .ps-header,
   .sv-mobile-bar,
   .ds-skip-link,

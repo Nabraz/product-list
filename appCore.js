@@ -561,9 +561,58 @@
     else global.addEventListener('load', run, { once: true });
   }
 
+  function initMobileScrollChrome() {
+    if (initMobileScrollChrome._bound) return;
+    initMobileScrollChrome._bound = true;
+    const root = document.documentElement;
+    const mobileQuery = typeof global.matchMedia === 'function' ? global.matchMedia('(max-width: 859px)') : null;
+    let lastY = global.scrollY || 0;
+    let ticking = false;
+    const THRESHOLD = 8;
+
+    const show = () => root.classList.remove('ps-chrome-hidden');
+    const hide = () => root.classList.add('ps-chrome-hidden');
+
+    const update = () => {
+      ticking = false;
+      if (mobileQuery && !mobileQuery.matches) {
+        show();
+        return;
+      }
+      const y = Math.max(0, global.scrollY || 0);
+      const activeEl = document.activeElement;
+      const typing = activeEl && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName);
+      if (y <= 48 || typing) {
+        show();
+        lastY = y;
+        return;
+      }
+      const delta = y - lastY;
+      if (Math.abs(delta) < THRESHOLD) return;
+      if (delta > 0) hide();
+      else show();
+      lastY = y;
+    };
+
+    global.addEventListener('scroll', () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    global.addEventListener('focusin', e => {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) show();
+    });
+    if (mobileQuery && typeof mobileQuery.addEventListener === 'function') {
+      mobileQuery.addEventListener('change', () => { if (!mobileQuery.matches) show(); });
+    }
+    global.addEventListener('resize', () => { if (global.innerWidth >= 860) show(); }, { passive: true });
+  }
+
   function onReady() {
     initNetworkStatus();
     mountThemeSwitchers();
+    initMobileScrollChrome();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', onReady, { once: true });
