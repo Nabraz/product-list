@@ -29,11 +29,12 @@ const SUBGROUPED_MAIN_GROUPS = new Set(['android', 'laptop']);
 
 // 4 active warehouse columns
 const MOBILE_COLUMNS = [
-  { key: 'Jawalakhel B',          label: 'LM' },
-  { key: 'Jawalakhel A',          label: 'AS' },
-  { key: 'CITY CENTER WAREHOUSE', label: 'CC' },
-  { key: 'NEW ROAD WAREHOUSE',    label: 'NW' }
+  { key: 'Jawalakhel B',          label: 'LM', full: 'LMC',         cls: 'ms-br-lm' },
+  { key: 'Jawalakhel A',          label: 'AS', full: 'Apple Store', cls: 'ms-br-as' },
+  { key: 'CITY CENTER WAREHOUSE', label: 'CC', full: 'City Center', cls: 'ms-br-cc' },
+  { key: 'NEW ROAD WAREHOUSE',    label: 'NW', full: 'New Road',    cls: 'ms-br-nw' }
 ];
+let mobileBranchFilter = 'ALL';
 
 const MOBILE_REPORT_COLUMNS = [
   { key: 'Jawalakhel A', label: 'Apple Store' },
@@ -149,50 +150,78 @@ function groupMobileStock(items) {
   return tree;
 }
 
-// ─── Rendering ────────────────────────────────────────────────────────────────
-function renderMobileCard(item) {
-  return `
-    <article class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-      <div class="min-w-0">
-        <h3 class="break-words text-xs font-bold text-gray-900">${mobileEscape(item.itemName)}</h3>
-        <p class="break-all font-mono text-[9px] text-gray-500">
-          ${mobileEscape(item.itemCode)} · ${mobileEscape(item.mainGroupLabel)}${SUBGROUPED_MAIN_GROUPS.has(item.mainGroupKey) && item.subGroupKey ? ' · ' + mobileEscape(item.subGroupKey) : ''}
-        </p>
-      </div>
-      <div class="mt-2 grid grid-cols-4 gap-1.5">
-        ${MOBILE_COLUMNS.map(c => {
-          const q = item.quantities[c.key]; const on = q > 0; const neg = q < 0;
-          return `<div class="rounded-lg border p-1.5 text-center ${neg ? 'border-red-200 bg-red-50' : on ? 'border-indigo-200 bg-indigo-50' : 'border-gray-100 bg-gray-50'}">
-            <span class="block text-[9px] text-gray-500">${c.label}</span>
-            <b class="block text-[11px] ${neg ? 'text-red-700' : on ? 'text-indigo-800' : 'text-gray-400'}">${mobileFormat(q)}</b>
-          </div>`;
-        }).join('')}
-      </div>
-    </article>`;
+// ─── Rendering (Compact Dense Table, Branch Color-Coded) ──────────────────────
+function renderMobileRow(item, cols) {
+  const rowTotal = cols.reduce((sum, c) => sum + (item.quantities[c.key] || 0), 0);
+  const qtyCells = cols.map(c => {
+    const q = item.quantities[c.key] || 0;
+    const cls = q < 0 ? 'is-neg' : q > 0 ? 'is-pos' : 'is-zero';
+    return `<td class="ms-td-qty ${c.cls} ${cls}">${q === 0 ? '·' : mobileFormat(q)}</td>`;
+  }).join('');
+  return `<tr class="ms-item-row">
+    <td class="ms-td-name">
+      <span class="ms-item-title">${mobileEscape(item.itemName)}</span>
+      <span class="ms-item-code">${mobileEscape(item.itemCode)}</span>
+    </td>
+    ${qtyCells}
+    ${cols.length > 1 ? `<td class="ms-td-tot${rowTotal < 0 ? ' is-neg' : ''}">${mobileFormat(rowTotal)}</td>` : ''}
+  </tr>`;
 }
 
 function renderMobileTree(tree) {
   if (!tree.length) {
-    return `<p class="rounded-xl border border-gray-200 bg-white p-5 text-center text-xs text-gray-500">No stocked mobile products match your filters.</p>`;
+    return `<p class="ms-empty">No stocked mobile products match your filters.</p>`;
   }
-  return tree.map(mg => `
-    <section class="space-y-2">
-      <div class="flex items-center justify-between border-b-2 border-indigo-200 pb-1.5">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-800">${mobileEscape(mg.label)}</h3>
-        <span class="text-[10px] font-semibold text-indigo-600">${mg.totalItems} item${mg.totalItems === 1 ? '' : 's'}</span>
+  const cols = mobileBranchFilter === 'ALL'
+    ? MOBILE_COLUMNS
+    : MOBILE_COLUMNS.filter(c => c.key === mobileBranchFilter);
+  const showTot = cols.length > 1;
+  const colSpan = 1 + cols.length + (showTot ? 1 : 0);
+  const colGroup = `<colgroup>
+    <col>
+    ${cols.map(() => '<col class="ms-col-qty">').join('')}
+    ${showTot ? '<col class="ms-col-tot">' : ''}
+  </colgroup>`;
+  const tableHead = `<thead><tr>
+    <th class="ms-th-name">Product</th>
+    ${cols.map(c => `<th class="ms-th-br ${c.cls}" title="${mobileEscape(c.full)}">${mobileEscape(c.label)}</th>`).join('')}
+    ${showTot ? '<th class="ms-th-tot">Tot</th>' : ''}
+  </tr></thead>`;
+
+  return tree.map(mg => {
+    const branchTotals = Object.fromEntries(cols.map(c => [c.key, 0]));
+    mg.subGroups.forEach(sub => {
+      sub.items.forEach(item => {
+        cols.forEach(c => { branchTotals[c.key] += item.quantities[c.key] || 0; });
+      });
+    });
+    const groupUnits = cols.reduce((sum, c) => sum + branchTotals[c.key], 0);
+    const bodyRows = mg.subGroups.map(sub => `
+      ${sub.label
+        ? `<tr class="ms-sub-row"><td colspan="${colSpan}">${mobileEscape(sub.label)}<span class="ms-sub-count">(${sub.items.length})</span></td></tr>`
+        : ''}
+      ${sub.items.map(item => renderMobileRow(item, cols)).join('')}
+    `).join('');
+
+    const footRow = `<tfoot><tr class="ms-total-row">
+      <td class="ms-total-label">Total (${mg.totalItems})</td>
+      ${cols.map(c => `<td class="${c.cls}">${branchTotals[c.key] === 0 ? '·' : mobileFormat(branchTotals[c.key])}</td>`).join('')}
+      ${showTot ? `<td class="ms-td-tot">${mobileFormat(groupUnits)}</td>` : ''}
+    </tr></tfoot>`;
+
+    return `<section class="ms-group">
+      <div class="ms-group-head">
+        <h3 class="ms-group-title">${mobileEscape(mg.label)}</h3>
+        <span class="ms-group-meta">${mg.totalItems} SKU${mg.totalItems === 1 ? '' : 's'} · ${mobileFormat(groupUnits)} pcs</span>
       </div>
-      ${mg.subGroups.map(sub => `
-        <div class="space-y-1.5">
-          ${sub.label
-            ? `<h4 class="mt-2 text-[10px] font-bold uppercase tracking-wider text-gray-600">
-                 ${mobileEscape(sub.label)} <span class="text-gray-400 font-normal">(${sub.items.length})</span>
-               </h4>`
-            : ''}
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            ${sub.items.map(renderMobileCard).join('')}
-          </div>
-        </div>`).join('')}
-    </section>`).join('');
+      <table class="ms-table">
+        ${colGroup}
+        ${tableHead}
+        <tbody>${bodyRows}</tbody>
+        ${footRow}
+      </table>
+    </section>`;
+  }).join('');
 }
 
 function buildMobileReportHeader(isFirst, reportDate, includeColors) {
@@ -537,6 +566,8 @@ function renderMobileStock(app) {
 
   // Sub-group dropdown — only for Android & Laptop
   const showSub = SUBGROUPED_MAIN_GROUPS.has(mainSelect.value);
+  const filterRow = panel.querySelector('#mobile-stock-filter-row');
+  if (filterRow) filterRow.classList.toggle('has-sub', showSub);
   if (subWrap) subWrap.classList.toggle('hidden', !showSub);
   if (showSub) {
     const subsPresent = [...new Set(
@@ -549,6 +580,7 @@ function renderMobileStock(app) {
 
   // Apply filters
   const filtered = allItems.filter(item => {
+    if (mobileBranchFilter !== 'ALL' && !(item.quantities[mobileBranchFilter] > 0 || item.quantities[mobileBranchFilter] < 0)) return false;
     if (mainSelect.value && item.mainGroupKey !== mainSelect.value) return false;
     if (showSub && subSelect.value && item.subGroupKey !== subSelect.value) return false;
     if (search) {
@@ -582,13 +614,10 @@ function installMobileTab() {
   host.dataset.mobileTabInstalled = 'true';
 
   host.innerHTML = `
-    <section id="mobile-stock-panel" class="mobile-stock-layout min-w-0 space-y-3 p-3">
-      <div class="flex items-end justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-extrabold text-gray-900">Mobile Stock</h2>
-          <p class="text-[10px] text-gray-500">Browse live stock by group or view the all-location stock report.</p>
-        </div>
-        <span id="mobile-stock-count" role="status" aria-live="polite" class="shrink-0 text-[11px] font-semibold text-indigo-700"></span>
+    <section id="mobile-stock-panel" class="mobile-stock-layout min-w-0 space-y-2 p-2 sm:p-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold text-gray-900">Mobile Stock</h2>
+        <span id="mobile-stock-count" role="status" aria-live="polite" class="ds-badge ds-badge-indigo shrink-0"></span>
       </div>
 
       <div class="mobile-stock-view-switch" role="group" aria-label="Mobile stock view">
@@ -596,29 +625,28 @@ function installMobileTab() {
         <button id="mobile-stock-report-toggle" type="button" aria-pressed="false">All stock report</button>
       </div>
 
-      <div id="mobile-stock-list-view" class="space-y-3">
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div>
-            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-gray-500">Main Group</label>
-            <select id="mobile-stock-main-group" class="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs" aria-label="Filter by main group">
+      <div id="mobile-stock-list-view" class="space-y-2">
+        <div class="ms-toolbar">
+          <div id="mobile-stock-branch-strip" class="ms-branch-strip" role="group" aria-label="Filter by branch">
+            <button type="button" class="ms-branch-btn is-active" data-ms-branch="ALL">All 4</button>
+            ${MOBILE_COLUMNS.map(c => `<button type="button" class="ms-branch-btn ${c.cls}" data-ms-branch="${mobileEscape(c.key)}" title="${mobileEscape(c.full)}"><span class="ms-dot"></span>${mobileEscape(c.label)}</button>`).join('')}
+          </div>
+          <div id="mobile-stock-filter-row" class="ms-filter-row">
+            <select id="mobile-stock-main-group" class="ms-control" aria-label="Filter by main group">
               <option value="">All main groups</option>
             </select>
+            <div id="mobile-stock-subgroup-wrap" class="hidden">
+              <select id="mobile-stock-subgroup" class="ms-control" aria-label="Filter by brand">
+                <option value="">All brands</option>
+              </select>
+            </div>
           </div>
-          <div id="mobile-stock-subgroup-wrap" class="hidden">
-            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wider text-gray-500">Brand (sub-group)</label>
-            <select id="mobile-stock-subgroup" class="w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs" aria-label="Filter by brand">
-              <option value="">All brands</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
           <input id="mobile-stock-search" type="search"
-            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs"
-            placeholder="Search brand, product, or code" aria-label="Search mobile stock">
+            class="ms-control"
+            placeholder="Search brand, product, or code…" aria-label="Search mobile stock">
         </div>
 
-        <div id="mobile-stock-items" class="space-y-4"></div>
+        <div id="mobile-stock-items" class="ms-list-wrap"></div>
       </div>
 
       <section id="mobile-stock-report-view" class="hidden space-y-3">
@@ -665,6 +693,13 @@ function installMobileTab() {
   };
   panel.querySelector('#mobile-stock-list-toggle').addEventListener('click', () => showView('list'));
   panel.querySelector('#mobile-stock-report-toggle').addEventListener('click', () => showView('report'));
+  panel.querySelectorAll('[data-ms-branch]').forEach(button => {
+    button.addEventListener('click', () => {
+      mobileBranchFilter = button.dataset.msBranch || 'ALL';
+      panel.querySelectorAll('[data-ms-branch]').forEach(b => b.classList.toggle('is-active', b === button));
+      renderMobileStock(app);
+    });
+  });
   panel.querySelector('#mobile-stock-main-group').addEventListener('change', () => renderMobileStock(app));
   panel.querySelector('#mobile-stock-subgroup').addEventListener('change',  () => renderMobileStock(app));
   panel.querySelector('#mobile-stock-search').addEventListener('input', debounce(() => renderMobileStock(app), 150));

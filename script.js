@@ -418,38 +418,146 @@ function catalogApp() {
                 if(n>=1e3)return `${sign}Rs. ${(n/1e3).toFixed(1)}k`;
                 return `${sign}Rs. ${n.toFixed(0)}`;
             };
-            const list=(items,render,empty='No data available.')=>items.length?items.map(render).join(''):`<p class="p-3 text-xs text-gray-500">${empty}</p>`;
+            const list=(items,render,empty='No data available.')=>items.length?items.map(render).join(''):`<p class="sum-empty">${empty}</p>`;
             const kpiCard=(label,value,sub,accent='#2563eb')=>`<div class="mx-kpi" style="--kpi-accent:${accent}"><span class="mx-kpi-label">${esc(label)}</span><strong class="mx-kpi-val">${value}</strong>${sub?`<span class="mx-kpi-sub">${sub}</span>`:''}</div>`;
-            const colorClassMap = { blue: 'text-blue-700', emerald: 'text-emerald-700', orange: 'text-orange-700', indigo: 'text-indigo-700', red: 'text-red-700' };
-            const card=(title,value,color='blue')=>`<div class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm"><p class="text-[10px] uppercase font-semibold text-gray-600">${title}</p><p class="mt-1 text-base font-extrabold ${colorClassMap[color] || 'text-blue-700'} break-words">${value}</p></div>`;
+            const vb=a.vatBreakdown;
+            const al=a.alertSeveritySummary;
+            const dq=a.dataQualityReport;
+            const activeWh=this.metricsWarehouse||'ALL';
+            const activeWhLabel=activeWh==='ALL'?'All branches':(ACTIVE_PHYSICAL_WAREHOUSES.find(w=>w.key===activeWh)?.label||activeWh);
+            const whButtons=[{key:'ALL',label:'All 4 Branches'},...ACTIVE_PHYSICAL_WAREHOUSES.map(w=>({key:w.key,label:w.label.replace(' Warehouse','')}))];
+            const filterBarHtml=(label)=>`<div class="mx-filter-bar" role="group" aria-label="${esc(label)}">${whButtons.map(b=>`<button type="button" class="mx-filter-pill${activeWh===b.key?' is-active':''}" data-mx-wh="${esc(b.key)}">${esc(b.label)}</button>`).join('')}</div>`;
+            const dqTotal=Math.max(1,dq.passCount+dq.warnCount);
+            const dqPct=Math.round((dq.passCount/dqTotal)*100);
+            const topSupMax=Math.max(1,...a.supplierBreakdown.slice(0,12).map(s=>s.totalValue));
+            const topCatMax=Math.max(1,...a.categoryBreakdown.slice(0,10).map(c=>c.totalValue));
+            const topGrpMax=Math.max(1,...a.mainGroupBreakdown.slice(0,10).map(g=>g.totalValue));
 
             const summary=document.querySelector('.summary-layout');
             if(summary){
-                summary.innerHTML=`<div class="space-y-3 min-w-0">
-                  <div><h2 class="text-lg font-extrabold text-gray-900">Physical Stock Overview</h2><p class="text-[11px] text-gray-500">${num(a.globalStats.totalBatches)} batches</p></div>
-                  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                    ${card('Unique SKUs',num(a.globalStats.totalSKUs))}
-                    ${card('Net Qty',`${num(a.globalStats.totalQty)} units`,'emerald')}
-                    ${card('Inventory Value',money(a.globalStats.totalValue),'orange')}
-                    ${card('Avg. Rate',money(a.globalStats.weightedAvgRate),'indigo')}
+                const alertBadgeCls=sev=>sev==='HIGH'?'ds-badge-danger':sev==='MEDIUM'?'ds-badge-warning':'ds-badge-default';
+                const alertAccent=sev=>sev==='HIGH'?'#dc2626':sev==='MEDIUM'?'#d97706':'#64748b';
+                summary.innerHTML=`<div class="mx-shell">
+                  <div class="mx-hero">
+                    <div class="mx-hero-top">
+                      <div>
+                        <h2>Stock Summary</h2>
+                        <p>${esc(activeWhLabel)} · ${num(a.globalStats.totalBatches)} batches · ${num(a.globalStats.totalSKUs)} SKUs</p>
+                      </div>
+                      <span class="mx-vat-tag">${al.HIGH>0?`${num(al.HIGH)} High Alerts`:`DQ ${dqPct}% · Healthy`}</span>
+                    </div>
+                    ${filterBarHtml('Filter stock summary by warehouse')}
                   </div>
-                  <section class="bg-gray-50 rounded-xl p-3 border border-gray-200">
-                    <h3 class="font-bold text-sm mb-2">Stock by Branch</h3>
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${a.warehouseBreakdown.map(w=>`<article class="rounded-xl border border-gray-200 bg-white p-3"><b class="text-xs">${esc(w.label)}</b><p class="mt-1 text-sm font-bold text-indigo-700">${num(w.totalQty)} units</p><p class="text-[11px] font-semibold text-gray-700">${money(w.totalValue)}</p><p class="text-[10px] text-gray-500">${num(w.skuCount)} SKUs · ${num(w.percentQty,1)}%</p></article>`).join('')}</div>
+
+                  <div class="mx-kpi-grid">
+                    ${kpiCard('Unique SKUs',num(a.globalStats.totalSKUs),`${num(a.warehouseBreakdown.itemsInMultipleWarehouses)} multi-branch`,'#2563eb')}
+                    ${kpiCard('Net Units',num(a.globalStats.totalQty),`${num(vb.highValue.qty)} devices · ${num(vb.accessories.qty)} acc`,'#059669')}
+                    ${kpiCard('Inventory Value',compactMoney(a.globalStats.totalValue),money(a.globalStats.totalValue),'#7c3aed')}
+                    ${kpiCard('Avg Rate',compactMoney(a.globalStats.weightedAvgRate),`Devices ${num(vb.highValue.percentValue,1)}%`,'#0891b2')}
+                    ${kpiCard('Alerts',num(al.total),`${num(al.HIGH)} high · ${num(al.MEDIUM)} med`,al.HIGH>0?'#dc2626':'#059669')}
+                    ${kpiCard('Data Quality',`${dqPct}%`,`${num(dq.passCount)} pass · ${num(dq.warnCount)} warn`,dqPct>=85?'#059669':'#d97706')}
+                  </div>
+
+                  <section class="mx-card">
+                    <div class="mx-card-head">
+                      <div>
+                        <h3 class="mx-card-title">Stock by Branch</h3>
+                        <p class="mx-card-sub">Quantity, value share, and health per warehouse</p>
+                      </div>
+                      <span class="ds-badge ds-badge-indigo">${num(a.warehouseBreakdown.length)} branches</span>
+                    </div>
+                    <div class="sum-branch-grid">
+                      ${a.warehouseBreakdown.map(w=>`<article class="sum-branch-card">
+                        <div class="sum-branch-head">
+                          <span class="sum-branch-name" title="${esc(w.label)}">${esc(w.label)}</span>
+                          <span class="ds-badge ${w.negativeCount?'ds-badge-danger':'ds-badge-success'}">${w.negativeCount?`${w.negativeCount} neg`:'Clean'}</span>
+                        </div>
+                        <div class="sum-branch-val">${compactMoney(w.totalValue)}</div>
+                        <div class="sum-branch-meta">${num(w.totalQty)} units · ${num(w.skuCount)} SKUs</div>
+                        <div class="mx-bar-track"><div class="mx-bar-fill" style="width:${Math.max(2,Math.min(100,w.percentValue||0)).toFixed(1)}%"></div></div>
+                        <div class="sum-branch-meta">${num(w.percentValue,1)}% value · ${num(w.percentQty,1)}% units</div>
+                      </article>`).join('')}
+                    </div>
                   </section>
-                  <section class="bg-white border border-gray-200 rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b border-gray-200">Highest Value Items</h3>${list(a.topItems.topByValue.slice(0,12),(item,index)=>`<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 px-3 py-2 border-b border-gray-200"><span class="text-[10px] text-gray-500 w-5">${index+1}</span><div class="min-w-0"><b class="block text-xs break-words">${esc(item.itemName)}</b><span class="text-[10px] font-mono text-gray-500 break-all">${esc(item.itemCode)}</span></div><div class="text-right text-xs whitespace-nowrap"><b>${num(item.totalQty)} pcs</b><span class="block text-[10px] text-emerald-700 font-semibold">${money(item.totalValue)}</span></div></div>` )}</section>
-                  <section class="bg-white border border-gray-200 rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b border-gray-200">Stock Health Alerts · ${num(a.alerts.length)}</h3>${list(a.alerts.slice(0,15),alert=>`<article class="p-3 border-b border-gray-200"><div class="flex justify-between gap-2"><b class="text-[10px] ${alert.severity==='HIGH'?'text-red-700':alert.severity==='MEDIUM'?'text-amber-700':'text-gray-600'}">${esc(alert.severity)} · ${esc(alert.type)}</b><span class="font-mono text-[10px]">${esc(alert.itemCode)}</span></div><p class="mt-1 text-xs font-semibold">${esc(alert.itemName)}</p><p class="text-[11px] text-gray-500">${esc(alert.message)}</p></article>`,'No stock alerts.')}</section>
-                  <section class="bg-white border border-gray-200 rounded-xl overflow-hidden"><h3 class="p-3 font-bold text-sm border-b border-gray-200">Data Quality Checks</h3>${a.dataQualityReport.checks.map(check=>`<div class="flex justify-between gap-2 px-3 py-2 border-b border-gray-200"><span class="text-xs">${esc(check.name)}</span><b class="text-xs ${check.status==='PASS'?'text-emerald-700':'text-amber-700'}">${esc(check.status)} · ${num(check.count)}</b></div>`).join('')}</section>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head">
+                        <h3 class="mx-card-title">Top Categories</h3>
+                        <span class="ds-badge ds-badge-default">${num(a.categoryBreakdown.length)} total</span>
+                      </div>
+                      <div class="mx-bar-list">
+                        ${list(a.categoryBreakdown.slice(0,8),c=>`<div class="mx-bar-row"><div class="mx-bar-meta"><span class="font-semibold truncate">${esc(c.category)}</span><span class="font-mono whitespace-nowrap">${compactMoney(c.totalValue)} · ${num(c.percentValue,1)}%</span></div><div class="mx-bar-track"><div class="mx-bar-fill" style="width:${Math.max(2,(c.totalValue/topCatMax)*100).toFixed(1)}%"></div></div></div>`)}
+                      </div>
+                    </section>
+                    <section class="mx-card">
+                      <div class="mx-card-head">
+                        <h3 class="mx-card-title">Top Main Groups</h3>
+                        <span class="ds-badge ds-badge-default">${num(a.mainGroupBreakdown.length)} total</span>
+                      </div>
+                      <div class="mx-bar-list">
+                        ${list(a.mainGroupBreakdown.slice(0,8),g=>`<div class="mx-bar-row"><div class="mx-bar-meta"><span class="font-semibold truncate">${esc(g.mainGroup)}</span><span class="font-mono whitespace-nowrap">${compactMoney(g.totalValue)} · ${num(g.percentValue,1)}%</span></div><div class="mx-bar-track"><div class="mx-bar-fill" style="width:${Math.max(2,(g.totalValue/topGrpMax)*100).toFixed(1)}%;background:linear-gradient(90deg,#0d9488,#0891b2)"></div></div></div>`)}
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head">
+                        <h3 class="mx-card-title">Highest Value Items</h3>
+                        <span class="ds-badge ds-badge-default">Top 12</span>
+                      </div>
+                      <div class="sum-item-list">
+                        ${list(a.topItems.topByValue.slice(0,12),(item,index)=>`<div class="sum-item-row"><span class="sum-rank${index<3?' is-top':''}">${index+1}</span><div class="min-w-0"><span class="sum-item-name" title="${esc(item.itemName)}">${esc(item.itemName)}</span><span class="sum-item-code">${esc(item.itemCode)}</span></div><div class="sum-item-vals"><span class="sum-item-val">${compactMoney(item.totalValue)}</span><span class="sum-item-qty">${num(item.totalQty)} pcs</span></div></div>`)}
+                      </div>
+                    </section>
+
+                    <section class="mx-card">
+                      <div class="mx-card-head">
+                        <h3 class="mx-card-title">Stock Health Alerts</h3>
+                        <span class="ds-badge ${al.HIGH>0?'ds-badge-danger':al.MEDIUM>0?'ds-badge-warning':'ds-badge-success'}">${num(al.total)} total</span>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <span class="ds-badge ds-badge-danger">${num(al.HIGH)} High</span>
+                        <span class="ds-badge ds-badge-warning">${num(al.MEDIUM)} Medium</span>
+                        <span class="ds-badge ds-badge-default">${num(al.LOW)} Low</span>
+                      </div>
+                      <div class="sum-alert-list">
+                        ${list(a.alerts.slice(0,15),alert=>`<article class="sum-alert-row" style="--alert-accent:${alertAccent(alert.severity)}"><div class="sum-alert-top"><span class="ds-badge ${alertBadgeCls(alert.severity)}">${esc(alert.severity)} · ${esc(alert.type.replace(/_/g,' '))}</span><span class="sum-item-code">${esc(alert.itemCode)}</span></div><span class="sum-alert-name">${esc(alert.itemName)}</span><span class="sum-alert-msg">${esc(alert.message)}</span></article>`,'No stock alerts.')}
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="mx-grid-2">
+                    <section class="mx-card">
+                      <div class="mx-card-head">
+                        <h3 class="mx-card-title">Data Quality Checks</h3>
+                        <span class="ds-badge ${dqPct>=85?'ds-badge-success':'ds-badge-warning'}">${dqPct}%</span>
+                      </div>
+                      <div class="mx-bar-track" style="height:10px"><div class="mx-bar-fill" style="width:${dqPct}%;background:linear-gradient(90deg,#10b981,#059669)"></div></div>
+                      <div>
+                        ${dq.checks.map(check=>`<div class="sum-dq-row"><span>${esc(check.name)}</span><span class="ds-badge ${check.status==='PASS'?'ds-badge-success':'ds-badge-warning'}">${esc(check.status)} · ${num(check.count)}</span></div>`).join('')}
+                      </div>
+                    </section>
+
+                    <section class="mx-card">
+                      <div class="mx-card-head">
+                        <h3 class="mx-card-title">Top Suppliers</h3>
+                        <span class="ds-badge ds-badge-default">Top 5: ${num(a.supplierBreakdown.top5ConcentrationPercent,1)}%</span>
+                      </div>
+                      <div class="mx-bar-list">
+                        ${list(a.supplierBreakdown.slice(0,10),x=>`<div class="mx-bar-row"><div class="mx-bar-meta"><span class="font-semibold truncate">${esc(x.supplier)}</span><span class="font-mono whitespace-nowrap">${compactMoney(x.totalValue)} · ${num(x.percentValue,1)}%</span></div><div class="mx-bar-track"><div class="mx-bar-fill" style="width:${Math.max(2,(x.totalValue/topSupMax)*100).toFixed(1)}%"></div></div></div>`)}
+                      </div>
+                    </section>
+                  </div>
                 </div>`;
+                summary.querySelectorAll('[data-mx-wh]').forEach(btn => {
+                    btn.addEventListener('click', () => this.setMetricsWarehouse(btn.dataset.mxWh));
+                });
             }
 
             const metrics=document.querySelector('.analytics-layout');
             if(metrics){
-                const vb=a.vatBreakdown;
-                const al=a.alertSeveritySummary;
-                const dq=a.dataQualityReport;
-                const activeWh=this.metricsWarehouse||'ALL';
-                const whButtons=[{key:'ALL',label:'All 4 Branches'},...ACTIVE_PHYSICAL_WAREHOUSES.map(w=>({key:w.key,label:w.label.replace(' Warehouse','')}))];
                 const heatmapRows=a.categoryWarehouseHeatmap.slice(0,14);
                 const maxHeatVal=Math.max(1,...heatmapRows.flatMap(r=>[r.CityCenter,r.JwlA,r.JwlB,r.NewRoad].map(v=>Math.max(0,v))));
                 const heatCell=q=>{
@@ -458,21 +566,16 @@ function catalogApp() {
                     const color=q>0&&intensity>0.48?'#ffffff':'inherit';
                     return `<td style="background:${bg};color:${color};font-weight:${q!==0?'700':'400'}">${q===0?'–':num(q)}</td>`;
                 };
-                const topSupMax=Math.max(1,...a.supplierBreakdown.slice(0,12).map(s=>s.totalValue));
-                const dqTotal=Math.max(1,dq.passCount+dq.warnCount);
-                const dqPct=Math.round((dq.passCount/dqTotal)*100);
 
                 metrics.innerHTML=`<div class="mx-shell">
                   <div class="mx-hero">
                     <div class="mx-hero-top">
                       <div>
                         <h2>Inventory Metrics</h2>
-                        <p>${activeWh==='ALL'?'All branches':esc(ACTIVE_PHYSICAL_WAREHOUSES.find(w=>w.key===activeWh)?.label||activeWh)} · ${num(a.globalStats.totalBatches)} batches</p>
+                        <p>${esc(activeWhLabel)} · ${num(a.globalStats.totalBatches)} batches</p>
                       </div>
                     </div>
-                    <div class="mx-filter-bar" role="group" aria-label="Filter metrics by warehouse">
-                      ${whButtons.map(b=>`<button type="button" class="mx-filter-pill${activeWh===b.key?' is-active':''}" data-mx-wh="${esc(b.key)}">${esc(b.label)}</button>`).join('')}
-                    </div>
+                    ${filterBarHtml('Filter metrics by warehouse')}
                   </div>
 
                   <div class="mx-kpi-grid">

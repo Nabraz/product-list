@@ -379,45 +379,54 @@
 
         <!-- ================= TAB 4: SUMMARY ================= -->
         <div x-show="activeTab === 'summary'" class="summary-layout p-3 space-y-4">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                <div class="bg-white p-3 border-l-4 border-blue-500">
-                    <p class="text-[9px] text-gray-500 font-semibold uppercase">Unique Items</p>
-                    <p class="text-base font-bold text-blue-700" x-text="physicalStockReport.totals.productCount.toLocaleString()"></p>
-                </div>
-                <div class="bg-white p-3 border-l-4 border-emerald-500">
-                    <p class="text-[9px] text-gray-500 font-semibold uppercase">Net Stock Quantity</p>
-                    <p class="text-base font-bold text-emerald-700" x-text="physicalStockReport.totals.totalQuantity.toLocaleString()"></p>
-                </div>
-                <div class="bg-white p-3 border-l-4 border-orange-500">
-                    <p class="text-[9px] text-gray-500 font-semibold uppercase">Inventory Value</p>
-                    <p class="text-base font-bold text-orange-700" x-text="formatStockValue(physicalStockReport.totals.totalValue)"></p>
-                </div>
-                <div class="bg-white p-3 border-l-4 border-red-500">
-                    <p class="text-[9px] text-gray-500 font-semibold uppercase">Negative Batch Records</p>
-                    <p class="text-base font-bold text-red-600" x-text="physicalStockReport.totals.negativeBatchCount.toLocaleString()"></p>
-                </div>
-            </div>
-
-            <section class="bg-white border border-gray-200 overflow-hidden">
-                <div class="px-3 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <h3 class="font-bold text-gray-800 text-sm">Stock by Branch / Warehouse</h3>
-                    <span class="text-[10px] text-gray-500" x-text="physicalStockReport.totals.batchCount.toLocaleString() + ' batch records'"></span>
-                </div>
-                <div class="divide-y divide-gray-200">
-                    <template x-for="branch in physicalStockReport.branches" :key="branch.name">
-                        <div class="px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-center">
-                            <div class="min-w-0">
-                                <p class="font-bold text-gray-800 text-xs" x-text="branch.name"></p>
-                                <p class="text-[10px] text-gray-500" x-text="branch.productCount.toLocaleString() + ' items · ' + branch.batchCount.toLocaleString() + ' batch rows'"></p>
-                            </div>
-                            <div class="text-right">
-                                <p class="font-mono font-bold text-xs" :class="branch.quantity < 0 ? 'text-red-600' : 'text-gray-800'" x-text="branch.quantity.toLocaleString() + ' net units'"></p>
-                                <p class="font-mono text-[11px] font-semibold" :class="branch.value < 0 ? 'text-red-600' : 'text-gray-600'" x-text="formatStockValue(branch.value)"></p>
-                            </div>
+            <div class="mx-shell">
+                <div class="mx-hero">
+                    <div class="mx-hero-top">
+                        <div>
+                            <h2>Stock Summary</h2>
+                            <p x-text="physicalStockReport.totals.batchCount.toLocaleString() + ' batches · ' + physicalStockReport.totals.productCount.toLocaleString() + ' SKUs'"></p>
                         </div>
-                    </template>
+                        <span class="mx-vat-tag" x-text="physicalStockReport.totals.negativeBatchCount > 0 ? (physicalStockReport.totals.negativeBatchCount.toLocaleString() + ' Negative') : 'Healthy'"></span>
+                    </div>
                 </div>
-            </section>
+                <div class="mx-kpi-grid">
+                    <div class="mx-kpi" style="--kpi-accent:#2563eb">
+                        <span class="mx-kpi-label">Unique SKUs</span>
+                        <strong class="mx-kpi-val" x-text="physicalStockReport.totals.productCount.toLocaleString()"></strong>
+                    </div>
+                    <div class="mx-kpi" style="--kpi-accent:#059669">
+                        <span class="mx-kpi-label">Net Units</span>
+                        <strong class="mx-kpi-val" x-text="physicalStockReport.totals.totalQuantity.toLocaleString()"></strong>
+                    </div>
+                    <div class="mx-kpi" style="--kpi-accent:#7c3aed">
+                        <span class="mx-kpi-label">Inventory Value</span>
+                        <strong class="mx-kpi-val" x-text="formatStockValue(physicalStockReport.totals.totalValue)"></strong>
+                    </div>
+                    <div class="mx-kpi" style="--kpi-accent:#dc2626">
+                        <span class="mx-kpi-label">Negative Batches</span>
+                        <strong class="mx-kpi-val" x-text="physicalStockReport.totals.negativeBatchCount.toLocaleString()"></strong>
+                    </div>
+                </div>
+
+                <section class="mx-card">
+                    <div class="mx-card-head">
+                        <h3 class="mx-card-title">Stock by Branch</h3>
+                        <span class="ds-badge ds-badge-indigo" x-text="physicalStockReport.totals.batchCount.toLocaleString() + ' batch records'"></span>
+                    </div>
+                    <div class="sum-branch-grid">
+                        <template x-for="branch in physicalStockReport.branches" :key="branch.name">
+                            <article class="sum-branch-card">
+                                <div class="sum-branch-head">
+                                    <span class="sum-branch-name" x-text="branch.name"></span>
+                                    <span class="ds-badge" :class="branch.quantity < 0 ? 'ds-badge-danger' : 'ds-badge-success'" x-text="branch.quantity < 0 ? 'Neg' : 'Clean'"></span>
+                                </div>
+                                <div class="sum-branch-val" x-text="formatStockValue(branch.value)"></div>
+                                <div class="sum-branch-meta" x-text="branch.quantity.toLocaleString() + ' units · ' + branch.productCount.toLocaleString() + ' SKUs'"></div>
+                            </article>
+                        </template>
+                    </div>
+                </section>
+            </div>
 
             <section class="bg-white border border-gray-200 overflow-hidden">
                 <div class="px-3 py-2 border-b border-gray-200 flex items-center justify-between">
