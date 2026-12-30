@@ -1700,6 +1700,131 @@
     }
   }
 
+  /* ==================== PRINT PREVIEW MODAL (DESKTOP) ==================== */
+  .print-preview-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+    flex-direction: column;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(4px);
+  }
+
+  .print-preview-backdrop.open {
+    display: flex;
+  }
+
+  .print-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px;
+    background: #0f172a;
+    color: #f8fafc;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+
+  .print-preview-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .print-preview-meta {
+    font-size: 12px;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+
+  .print-preview-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .pp-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .pp-btn.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+
+  .pp-btn.primary:hover {
+    background: #1d4ed8;
+  }
+
+  .pp-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .print-preview-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 22px 16px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .print-preview-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .print-preview-frame {
+    width: min(100%, 960px);
+    height: calc(100vh - 96px);
+    border: 0;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+  }
+
+  .print-preview-loading {
+    color: #e2e8f0;
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .print-preview-stage .a4-page {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    margin: 0 !important;
+  }
+
   /* ==================== PRINT / PDF RULES ==================== */
   @page {
     size: A4 portrait;
@@ -1718,10 +1843,12 @@
 
     .sidebar,
     .preview-topbar,
-    .modal-backdrop {
+    .modal-backdrop,
+    .print-preview-backdrop {
       display: none !important;
     }
 
+    .sv-root,
     .app-shell,
     .preview-pane,
     .preview-scroll {
@@ -1787,6 +1914,14 @@
           <span>Scan</span>
         </a>
         <span class="ps-nav-spacer"></span>
+        <button type="button" class="ps-pill" id="btn-cloud-reload" onclick="reloadFromCloud(this)" title="Pull latest stock list from cloud">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span>Reload</span>
+        </button>
+        <button type="button" class="ps-pill" id="btn-cloud-save" onclick="saveChangesToCloud(this)" title="Push queued changes to cloud" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span id="btn-cloud-save-label">Saved</span>
+        </button>
         <button class="ps-pill is-primary" id="btn-print-verification" onclick="printVerificationSheet(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           <span>Print / PDF</span>
@@ -1811,10 +1946,6 @@
         <select id="sel-dept" onchange="selectDepartment(this.value)" title="Select Department Template" aria-label="Select department template"></select>
         <button class="icon-btn-dark" onclick="openNewDeptModal()" title="Create New Department Template">+ Dept</button>
         <button class="icon-btn-dark" onclick="openRenameDeptModal()" title="Rename Department">Edit</button>
-      </div>
-      <div class="stock-sync-bar">
-        <span id="stock-sync-status" role="status" aria-live="polite">Checking physical stock…</span>
-        <button id="stock-sync-button" type="button">Sync Stock</button>
       </div>
     </div>
 
@@ -1870,8 +2001,25 @@
   <div class="modal-box" id="modal-box"></div>
 </div>
 
+<!-- ==================== PRINT PREVIEW MODAL (WINDOWS / DESKTOP) ==================== -->
+<div class="print-preview-backdrop" id="print-preview-backdrop" role="dialog" aria-modal="true" aria-label="Print Preview" onclick="if(event.target===this) closePrintPreview()">
+  <div class="print-preview-bar">
+    <div class="print-preview-title">
+      <span>Print Preview</span>
+      <span class="print-preview-meta" id="print-preview-meta">A4 Portrait</span>
+    </div>
+    <div class="print-preview-actions">
+      <button type="button" class="pp-btn" id="pp-btn-pdf" onclick="downloadVerificationPdf(this)">Download PDF</button>
+      <button type="button" class="pp-btn primary" id="pp-btn-print" onclick="triggerBrowserPrintFromPreview()">Print</button>
+      <button type="button" class="pp-btn" onclick="closePrintPreview()">Close</button>
+    </div>
+  </div>
+  <div class="print-preview-scroll">
+    <div class="print-preview-stage" id="print-preview-stage"></div>
+  </div>
+</div>
+
 <script src="appCore.js"></script>
-<script src="physicalStockSync.js"></script>
 <script src="vectorPdf.js"></script>
 <script src="mobilePdfPrint.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1943,6 +2091,8 @@ let stockSearch = "";
 let autofitBannerText = "";
 let undoGroupOrder = null;
 let dragSrcGroupId = null;
+let pendingRemoteState = null;
+let pendingRemoteTimer = null;
 
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -1992,14 +2142,129 @@ function setCloudStatus(kind, message) {
         : 'var(--ds-text-muted)';
 }
 
-function saveState(skipCloud = false) {
+function updateSaveButtonUI() {
+  const btn = document.getElementById('btn-cloud-save');
+  const lbl = document.getElementById('btn-cloud-save-label');
+  if (!btn || !lbl) return;
+  const count = window.StockStudioCloud ? window.StockStudioCloud.getPendingCount() : 0;
+  if (count > 0) {
+    btn.disabled = false;
+    btn.style.background = '#d97706';
+    btn.style.borderColor = '#d97706';
+    btn.style.color = '#ffffff';
+    lbl.textContent = `Save (${count})`;
+    setCloudStatus('saving', `Cloud: ${count} unsaved ${count === 1 ? 'change' : 'changes'} — click Save`);
+  } else {
+    btn.disabled = true;
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+    lbl.textContent = 'Saved';
+  }
+}
+
+function queueLocalOp(op) {
+  if (window.StockStudioCloud && op) {
+    window.StockStudioCloud.queueOp(op);
+  }
+  updateSaveButtonUI();
+}
+
+function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (error) {
     console.error('Unable to save verification studio state:', error);
   }
-  if (!skipCloud && window.StockStudioCloud) {
-    window.StockStudioCloud.scheduleSave(state, setCloudStatus);
+}
+
+async function saveChangesToCloud(button) {
+  const cloud = window.StockStudioCloud;
+  if (!cloud) return;
+  if (!cloud.hasPendingOps()) {
+    updateSaveButtonUI();
+    return;
+  }
+  if (button) button.disabled = true;
+  const lbl = document.getElementById('btn-cloud-save-label');
+  if (lbl) lbl.textContent = 'Saving…';
+  setCloudStatus('saving', 'Cloud: Saving changes…');
+
+  const res = await cloud.commitPendingOps(state);
+  if (res.ok) {
+    if (res.state) {
+      applyStudioState(res.state, true);
+    }
+    updateSaveButtonUI();
+    const remaining = cloud.getPendingCount();
+    if (!remaining) {
+      setCloudStatus('live', `Cloud: Saved (${res.count || 0} row ${res.count === 1 ? 'update' : 'updates'})`);
+      if (window.AppUI?.toast) window.AppUI.toast(`Saved ${res.count} change(s) to cloud`, 'success', 2600);
+    }
+  } else {
+    updateSaveButtonUI();
+    const detail = res.error && res.error.message ? `: ${res.error.message}` : '';
+    setCloudStatus('error', `Cloud: Save failed${detail}`);
+    if (window.AppUI?.toast) window.AppUI.toast(`Could not save to cloud${detail}`, 'error', 4200);
+  }
+}
+
+async function reloadFromCloud(button) {
+  const cloud = window.StockStudioCloud;
+  if (!cloud || !cloud.isConfigured()) {
+    setCloudStatus('offline', 'Cloud: Not configured (local only)');
+    return;
+  }
+  if (button) button.disabled = true;
+  setCloudStatus('saving', 'Cloud: Pulling latest stock list…');
+  try {
+    const remote = await cloud.loadRemote();
+    if (remote && remote.state) {
+      const pending = cloud.getPendingOps();
+      const nextState = pending.length
+        ? cloud.applyOpsToState(remote.state, pending)
+        : remote.state;
+      applyStudioState(nextState, true);
+      updateSaveButtonUI();
+      if (!pending.length) {
+        setCloudStatus('live', 'Cloud: Loaded latest');
+        if (window.AppUI?.toast) window.AppUI.toast('Loaded latest stock list from cloud', 'info', 2200);
+      }
+    } else {
+      setCloudStatus('live', 'Cloud: No remote data yet');
+    }
+  } catch (error) {
+    console.error('Unable to reload from cloud:', error);
+    setCloudStatus('error', 'Cloud: Offline (using local cache)');
+    if (window.AppUI?.toast) window.AppUI.toast('Could not reach cloud. Showing local data.', 'error', 3600);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function runInstantCloudDelete(deleteOp, label) {
+  const cloud = window.StockStudioCloud;
+  if (!cloud) {
+    updateSaveButtonUI();
+    return;
+  }
+  setCloudStatus('saving', `Cloud: Deleting ${label}…`);
+  const res = await cloud.pushInstantDelete(deleteOp, state);
+  if (res.ok) {
+    if (res.state) {
+      const pending = cloud.getPendingOps();
+      const merged = pending.length ? cloud.applyOpsToState(res.state, pending) : res.state;
+      applyStudioState(merged, true);
+    }
+    updateSaveButtonUI();
+    if (!cloud.hasPendingOps()) {
+      setCloudStatus('live', `Cloud: Deleted ${label}`);
+    }
+    if (window.AppUI?.toast) window.AppUI.toast(`Deleted ${label} from cloud`, 'success', 2400);
+  } else {
+    updateSaveButtonUI();
+    setCloudStatus('error', `Cloud: Delete queued locally (offline)`);
+    if (window.AppUI?.toast) window.AppUI.toast(`Offline — delete queued. Click Save later.`, 'error', 4000);
   }
 }
 
@@ -2063,10 +2328,12 @@ function setStockField(deptId, itemId, field, rawVal) {
   }
   state.deptStock[deptId][itemId][field] = cleaned;
   const rec = state.deptStock[deptId][itemId];
-  if (rec.op === "" && rec.inQty === "" && rec.outQty === "") {
+  const isEmpty = rec.op === "" && rec.inQty === "" && rec.outQty === "";
+  if (isEmpty) {
     delete state.deptStock[deptId][itemId];
   }
   saveState();
+  queueLocalOp({ op: 'setStock', deptId, itemId, rec: isEmpty ? null : { op: rec.op, inQty: rec.inQty, outQty: rec.outQty } });
 
   // Update the live CL badge and summary strip without losing focus
   const clEl = document.getElementById("cl_" + itemId);
@@ -2100,10 +2367,11 @@ function updateStockSummaryStrip(deptId) {
       if (cl !== "") sumCl += cl;
     });
   });
-  document.getElementById("stock-sum-op").textContent = String(sumOp);
-  document.getElementById("stock-sum-in").textContent = String(sumIn);
-  document.getElementById("stock-sum-out").textContent = String(sumOut);
-  document.getElementById("stock-sum-cl").textContent = String(sumCl);
+  const fmtSum = v => v === 0 ? "-" : String(v);
+  document.getElementById("stock-sum-op").textContent = fmtSum(sumOp);
+  document.getElementById("stock-sum-in").textContent = fmtSum(sumIn);
+  document.getElementById("stock-sum-out").textContent = fmtSum(sumOut);
+  document.getElementById("stock-sum-cl").textContent = fmtSum(sumCl);
 }
 
 function handleStockKeyNav(event, field) {
@@ -2132,7 +2400,7 @@ function selectDepartment(deptId) {
   state.activeDeptId = deptId;
   autofitBannerText = "";
   undoGroupOrder = null;
-  saveState();
+  saveState(true);
   renderDeptDropdown();
   renderSidebarBody();
   renderPreview();
@@ -2384,6 +2652,7 @@ function runAutoFit() {
     undoGroupOrder = prevOrder;
     dept.groupIds = bestOrder;
     saveState();
+    queueLocalOp({ op: 'setDeptGroupIds', deptId: dept.id, groupIds: [...dept.groupIds] });
     const saved = beforePages - bestPages;
     if (saved > 0) {
       autofitBannerText = `Auto-fit saved ${saved} page(s): ${beforePages} → ${bestPages} A4 pages.`;
@@ -2403,6 +2672,7 @@ function undoAutoFit() {
   undoGroupOrder = null;
   autofitBannerText = "";
   saveState();
+  queueLocalOp({ op: 'setDeptGroupIds', deptId: dept.id, groupIds: [...dept.groupIds] });
   renderSidebarBody();
   renderPreview();
 }
@@ -2732,10 +3002,10 @@ function renderStockTabHtml() {
         Tip: Press <strong>Enter</strong> or <strong>↓ / ↑</strong> to jump straight down/up a column. <strong>CL.</strong> updates live (<code>OP + IN − OUT</code>).
       </div>
       <div class="stock-summary-strip">
-        <div class="stock-sum-pill"><span>OP</span><b id="stock-sum-op">${sumOp}</b></div>
-        <div class="stock-sum-pill is-in"><span>IN</span><b id="stock-sum-in">${sumIn}</b></div>
-        <div class="stock-sum-pill is-out"><span>OUT</span><b id="stock-sum-out">${sumOut}</b></div>
-        <div class="stock-sum-pill is-cl"><span>CL</span><b id="stock-sum-cl">${sumCl}</b></div>
+        <div class="stock-sum-pill"><span>OP</span><b id="stock-sum-op">${sumOp === 0 ? "-" : sumOp}</b></div>
+        <div class="stock-sum-pill is-in"><span>IN</span><b id="stock-sum-in">${sumIn === 0 ? "-" : sumIn}</b></div>
+        <div class="stock-sum-pill is-out"><span>OUT</span><b id="stock-sum-out">${sumOut === 0 ? "-" : sumOut}</b></div>
+        <div class="stock-sum-pill is-cl"><span>CL</span><b id="stock-sum-cl">${sumCl === 0 ? "-" : sumCl}</b></div>
       </div>
       <div class="grid-2" style="margin-bottom:8px;">
         <select class="ui-select" onchange="stockFilterGroupId=this.value; renderSidebarBody();">
@@ -2802,6 +3072,7 @@ function bindDragEvents() {
       autofitBannerText = "";
       undoGroupOrder = null;
       saveState();
+      queueLocalOp({ op: 'setDeptGroupIds', deptId: dept.id, groupIds: [...dept.groupIds] });
       renderSidebarBody();
       renderPreview();
     });
@@ -2814,29 +3085,35 @@ function updateDeptMeta(field, val) {
   if (!dept) return;
   dept[field] = val;
   saveState();
+  queueLocalOp({ op: 'setDeptMeta', deptId: dept.id, field, value: val });
   renderPreview();
 }
 
 function setDesignTemplate(tplId) {
   state.designTemplate = tplId;
   saveState();
+  queueLocalOp({ op: 'setSetting', key: 'designTemplate', value: tplId });
   renderSidebarBody();
   renderPreview();
 }
 
-function setDensity(val) {
+function setDensity(val, skipSave = false) {
   state.density = val;
   const d = DENSITY_CONFIG[val] || DENSITY_CONFIG.compact;
   document.documentElement.style.setProperty("--row-h", d.rowH + "px");
   document.documentElement.style.setProperty("--font-size", d.fontSize + "px");
   document.documentElement.style.setProperty("--sec-gap", d.sectionGap + "px");
-  saveState();
+  if (!skipSave) {
+    saveState();
+    queueLocalOp({ op: 'setSetting', key: 'density', value: val });
+  }
   renderPreview();
 }
 
 function toggleSetting(key, checked) {
   state[key] = checked;
   saveState();
+  queueLocalOp({ op: 'setSetting', key, value: checked });
   renderSidebarBody();
   renderPreview();
 }
@@ -2853,6 +3130,7 @@ function toggleGroupInDept(gid) {
   autofitBannerText = "";
   undoGroupOrder = null;
   saveState();
+  queueLocalOp({ op: 'setDeptGroupIds', deptId: dept.id, groupIds: [...dept.groupIds] });
   renderSidebarBody();
   renderPreview();
 }
@@ -2866,6 +3144,7 @@ function moveDeptGroup(idx, delta) {
   autofitBannerText = "";
   undoGroupOrder = null;
   saveState();
+  queueLocalOp({ op: 'setDeptGroupIds', deptId: dept.id, groupIds: [...dept.groupIds] });
   renderSidebarBody();
   renderPreview();
 }
@@ -2882,13 +3161,15 @@ function addItemToGroup(gid) {
     mInp.focus();
     return;
   }
-  grp.items.push({
+  const newItem = {
     id: uid("itm"),
     model,
     mrp,
     status: "active"
-  });
+  };
+  grp.items.push(newItem);
   saveState();
+  queueLocalOp({ op: 'upsertItem', gid, item: newItem });
   renderSidebarBody();
   renderPreview();
   const nextM = document.getElementById("new-item-model");
@@ -2902,6 +3183,7 @@ function updateItemField(gid, itemId, field, val) {
   if (!it) return;
   it[field] = val;
   saveState();
+  queueLocalOp({ op: 'updateItemField', gid, itemId, field, value: val });
   renderPreview();
 }
 
@@ -2912,6 +3194,7 @@ function toggleItemStatus(gid, itemId) {
   if (!it) return;
   it.status = it.status === "discontinued" ? "active" : "discontinued";
   saveState();
+  queueLocalOp({ op: 'updateItemField', gid, itemId, field: 'status', value: it.status });
   renderSidebarBody();
   renderPreview();
 }
@@ -2924,6 +3207,7 @@ function toggleItemDeptStatus(deptId, itemId) {
   if (!state.deptDisabledItems[deptId]) {
     state.deptDisabledItems[deptId] = {};
   }
+  let disabled = false;
   if (state.deptDisabledItems[deptId][itemId]) {
     delete state.deptDisabledItems[deptId][itemId];
     if (Object.keys(state.deptDisabledItems[deptId]).length === 0) {
@@ -2931,8 +3215,10 @@ function toggleItemDeptStatus(deptId, itemId) {
     }
   } else {
     state.deptDisabledItems[deptId][itemId] = true;
+    disabled = true;
   }
   saveState();
+  queueLocalOp({ op: 'setDeptDisabledItem', deptId, itemId, disabled });
   renderSidebarBody();
   renderPreview();
 }
@@ -2942,6 +3228,7 @@ function toggleGroupGlobalStatus(gid) {
   if (!grp) return;
   grp.enabled = isGroupGloballyEnabled(grp) ? false : true;
   saveState();
+  queueLocalOp({ op: 'setGroupEnabled', gid, enabled: grp.enabled });
   renderSidebarBody();
   renderPreview();
 }
@@ -2983,6 +3270,8 @@ function openDeleteItemModal(gid, itemId) {
 function executeDeleteItem(gid, itemId) {
   const grp = getGroupById(gid);
   if (!grp) return;
+  const it = grp.items.find(x => x.id === itemId);
+  const label = (it && it.model) ? it.model : "item";
   grp.items = grp.items.filter(x => x.id !== itemId);
   // Clean up stock and dept-visibility references across departments
   Object.keys(state.deptStock).forEach(did => {
@@ -3004,6 +3293,7 @@ function executeDeleteItem(gid, itemId) {
   closeModal();
   renderSidebarBody();
   renderPreview();
+  runInstantCloudDelete({ op: 'deleteItem', gid, itemId }, label);
 }
 
 function openNewGroupModal() {
@@ -3035,6 +3325,7 @@ function executeCreateGroup() {
   }
   editorGroupId = newGrp.id;
   saveState();
+  queueLocalOp({ op: 'upsertGroup', group: newGrp, addToDeptId: dept ? dept.id : null });
   closeModal();
   renderSidebarBody();
   renderPreview();
@@ -3063,6 +3354,7 @@ function executeRenameGroup(gid) {
   if (!grp || !el || !el.value.trim()) return;
   grp.title = el.value.trim().toUpperCase();
   saveState();
+  queueLocalOp({ op: 'renameGroup', gid, title: grp.title });
   closeModal();
   renderSidebarBody();
   renderPreview();
@@ -3092,6 +3384,8 @@ function openDeleteGroupModal(gid) {
 }
 
 function executeDeleteGroup(gid) {
+  const grp = getGroupById(gid);
+  const label = grp ? grp.title : "group";
   state.groups = state.groups.filter(g => g.id !== gid);
   state.departments.forEach(d => {
     d.groupIds = d.groupIds.filter(id => id !== gid);
@@ -3101,6 +3395,7 @@ function executeDeleteGroup(gid) {
   closeModal();
   renderSidebarBody();
   renderPreview();
+  runInstantCloudDelete({ op: 'deleteGroup', gid }, label);
 }
 
 function openNewDeptModal() {
@@ -3139,6 +3434,7 @@ function executeCreateDept() {
   state.departments.push(newDept);
   state.activeDeptId = newDept.id;
   saveState();
+  queueLocalOp({ op: 'upsertDept', dept: newDept });
   closeModal();
   renderDeptDropdown();
   renderSidebarBody();
@@ -3174,6 +3470,7 @@ function executeRenameDept() {
   dept.name = el.value.trim();
   if (dept.branch === oldName) dept.branch = dept.name;
   saveState();
+  queueLocalOp({ op: 'renameDept', deptId: dept.id, name: dept.name, syncBranch: true });
   closeModal();
   renderDeptDropdown();
   renderSidebarBody();
@@ -3199,6 +3496,8 @@ function openDeleteDeptModal() {
 
 function executeDeleteDept() {
   const id = state.activeDeptId;
+  const dept = getActiveDept();
+  const label = dept ? dept.name : "department";
   state.departments = state.departments.filter(d => d.id !== id);
   delete state.deptStock[id];
   if (state.deptDisabledItems && typeof state.deptDisabledItems === 'object') {
@@ -3210,6 +3509,7 @@ function executeDeleteDept() {
   renderDeptDropdown();
   renderSidebarBody();
   renderPreview();
+  runInstantCloudDelete({ op: 'deleteDept', deptId: id }, label);
 }
 
 function openCarryForwardModal() {
@@ -3256,6 +3556,7 @@ function executeCarryForward() {
     delete state.deptStock[dept.id];
   }
   saveState();
+  queueLocalOp({ op: 'replaceDeptStock', deptId: dept.id, stockMap: next });
   closeModal();
   renderSidebarBody();
   renderPreview();
@@ -3291,6 +3592,7 @@ function executeClearInOut() {
     }
   }
   saveState();
+  queueLocalOp({ op: 'replaceDeptStock', deptId: dept.id, stockMap: state.deptStock[dept.id] || {} });
   closeModal();
   renderSidebarBody();
   renderPreview();
@@ -3311,8 +3613,13 @@ function openClearStockModal() {
 
 function executeClearStock() {
   const dept = getActiveDept();
-  if (dept) delete state.deptStock[dept.id];
-  saveState();
+  if (dept) {
+    delete state.deptStock[dept.id];
+    saveState();
+    queueLocalOp({ op: 'replaceDeptStock', deptId: dept.id, stockMap: {} });
+  } else {
+    saveState();
+  }
   closeModal();
   renderSidebarBody();
   renderPreview();
@@ -3340,8 +3647,9 @@ function executeReset() {
   editorGroupId = state.groups[0].id;
   stockFilterGroupId = "ALL";
   saveState();
+  queueLocalOp({ op: 'replaceAll', state: deepClone(state) });
   closeModal();
-  setDensity(state.density);
+  setDensity(state.density, true);
   renderDeptDropdown();
   renderSidebarBody();
   renderPreview();
@@ -3369,7 +3677,8 @@ function importJSON(evt) {
         if (!parsed.deptStock || typeof parsed.deptStock !== 'object') parsed.deptStock = {};
         state = parsed;
         saveState();
-        setDensity(state.density || "compact");
+        queueLocalOp({ op: 'replaceAll', state: deepClone(state) });
+        setDensity(state.density || "compact", true);
         renderDeptDropdown();
         renderSidebarBody();
         renderPreview();
@@ -3643,19 +3952,46 @@ function applyZoom() {
   }
 }
 
-function printVerificationSheet(button) {
-  const dept = getActiveDept();
-  const stage = document.getElementById("pages-stage");
+let currentPreviewPdfUrl = null;
+let currentPreviewPdfBlob = null;
+let currentPreviewPdfFilename = "stock-verification.pdf";
+
+function getVerificationPdfFilename(dept) {
   const safeName = (dept ? dept.name : "stock-verification")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   const dateStamp = new Date().toISOString().slice(0, 10);
-  const filename = `${safeName || "stock-verification"}-${dateStamp}.pdf`;
+  return `${safeName || "stock-verification"}-${dateStamp}.pdf`;
+}
+
+function triggerBlobDownload(blob, filename) {
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function downloadVerificationPdf(button) {
+  const dept = getActiveDept();
+  const stage = document.getElementById("pages-stage");
+  const filename = getVerificationPdfFilename(dept);
   const isMobile = window.MobilePdfPrint ? window.MobilePdfPrint.isMobileDevice() : /iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '');
-  if (isMobile && window.VectorPdf && typeof window.VectorPdf.exportStockVerification === "function" && dept) {
+
+  // Desktop fast path: download the already-generated preview PDF directly (no Share sheet).
+  if (!isMobile && currentPreviewPdfBlob && currentPreviewPdfFilename === filename) {
+    triggerBlobDownload(currentPreviewPdfBlob, filename);
+    if (window.AppUI?.toast) window.AppUI.toast(`PDF downloaded (${Math.round(currentPreviewPdfBlob.size / 1024)} KB)`, 'info', 2600);
+    return Promise.resolve();
+  }
+
+  if (window.VectorPdf && typeof window.VectorPdf.exportStockVerification === "function" && dept) {
     const groups = (dept.groupIds || []).map(gid => getGroupById(gid)).filter(Boolean);
-    window.VectorPdf.exportStockVerification({
+    return window.VectorPdf.exportStockVerification({
       state,
       dept,
       groups,
@@ -3664,110 +4000,213 @@ function printVerificationSheet(button) {
       computeClosing,
       hasVal,
       filename,
-      button
-    }).catch(() => window.print());
-    return;
+      button,
+      mode: isMobile ? 'auto' : 'download'
+    }).catch(() => {
+      if (window.MobilePdfPrint) {
+        return window.MobilePdfPrint.printA4Pages({
+          sourceEl: stage,
+          pageSelector: ".a4-page",
+          filename,
+          desktopPrint: () => window.print(),
+          button
+        });
+      }
+      window.print();
+    });
   }
   if (window.MobilePdfPrint) {
-    window.MobilePdfPrint.printA4Pages({
+    return window.MobilePdfPrint.printA4Pages({
       sourceEl: stage,
       pageSelector: ".a4-page",
       filename,
       desktopPrint: () => window.print(),
       button
     });
-  } else {
-    window.print();
   }
+  window.print();
+}
+
+function revokePreviewPdf() {
+  if (currentPreviewPdfUrl) {
+    URL.revokeObjectURL(currentPreviewPdfUrl);
+    currentPreviewPdfUrl = null;
+  }
+  currentPreviewPdfBlob = null;
+}
+
+async function openPrintPreview(button) {
+  const dept = getActiveDept();
+  const backdrop = document.getElementById("print-preview-backdrop");
+  const previewStage = document.getElementById("print-preview-stage");
+  const meta = document.getElementById("print-preview-meta");
+  const filename = getVerificationPdfFilename(dept);
+  if (!backdrop || !previewStage || !dept) {
+    window.print();
+    return;
+  }
+
+  revokePreviewPdf();
+  currentPreviewPdfFilename = filename;
+  if (meta) meta.textContent = `${dept.name} · Generating PDF…`;
+  previewStage.innerHTML = `<div class="print-preview-loading">Generating exact A4 PDF preview…</div>`;
+  backdrop.classList.add("open");
+
+  if (window.VectorPdf && typeof window.VectorPdf.exportStockVerification === "function") {
+    try {
+      const groups = (dept.groupIds || []).map(gid => getGroupById(gid)).filter(Boolean);
+      const res = await window.VectorPdf.exportStockVerification({
+        state,
+        dept,
+        groups,
+        getVisibleItems: getVisibleItemsForGroup,
+        getStockRecord,
+        computeClosing,
+        hasVal,
+        filename,
+        button,
+        mode: 'blob'
+      });
+      if (res && res.blob && backdrop.classList.contains("open")) {
+        currentPreviewPdfBlob = res.blob;
+        currentPreviewPdfUrl = URL.createObjectURL(res.blob);
+        const iframe = document.createElement("iframe");
+        iframe.id = "print-preview-frame";
+        iframe.className = "print-preview-frame";
+        iframe.title = `${dept.name} PDF Preview`;
+        iframe.src = currentPreviewPdfUrl;
+        previewStage.replaceChildren(iframe);
+        if (meta) meta.textContent = `${dept.name} · Vector PDF (${res.kb} KB)`;
+        return;
+      }
+    } catch (err) {
+      console.warn('Vector PDF preview failed, falling back to HTML preview:', err);
+    }
+  }
+
+  // Fallback: clone HTML A4 preview pages if VectorPdf failed to load offline.
+  const sourceStage = document.getElementById("pages-stage");
+  const pages = sourceStage ? [...sourceStage.querySelectorAll(".a4-page")] : [];
+  previewStage.replaceChildren(...pages.map(p => p.cloneNode(true)));
+  if (meta) {
+    meta.textContent = `${dept.name} · ${pages.length} A4 ${pages.length === 1 ? "Page" : "Pages"}`;
+  }
+}
+
+function closePrintPreview() {
+  const backdrop = document.getElementById("print-preview-backdrop");
+  const previewStage = document.getElementById("print-preview-stage");
+  if (backdrop) backdrop.classList.remove("open");
+  if (previewStage) previewStage.replaceChildren();
+  revokePreviewPdf();
+}
+
+function triggerBrowserPrintFromPreview() {
+  const iframe = document.getElementById("print-preview-frame");
+  if (iframe && iframe.contentWindow) {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      return;
+    } catch (err) {
+      console.warn('Direct PDF iframe print blocked, opening PDF tab:', err);
+    }
+  }
+  if (currentPreviewPdfUrl) {
+    window.open(currentPreviewPdfUrl, "_blank", "noopener");
+    return;
+  }
+  closePrintPreview();
+  requestAnimationFrame(() => {
+    setTimeout(() => window.print(), 60);
+  });
+}
+
+function printVerificationSheet(button) {
+  const isMobile = window.MobilePdfPrint ? window.MobilePdfPrint.isMobileDevice() : /iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '');
+  if (isMobile) {
+    downloadVerificationPdf(button);
+    return;
+  }
+  openPrintPreview(button);
 }
 
 window.addEventListener("resize", () => {
   if (document.getElementById("sel-zoom").value === "fit") applyZoom();
 });
 
-async function syncPhysicalStock(force = false) {
-  const status = document.getElementById('stock-sync-status');
-  const button = document.getElementById('stock-sync-button');
-  button.disabled = true;
-  status.textContent = 'Syncing physical stock…';
-  status.removeAttribute('title');
-  status.style.color = '#cbd5e1';
-  try {
-    if (!window.PhysicalStockSync) throw new Error('Stock sync service is unavailable.');
-    const { products, syncedAt } = await window.PhysicalStockSync.ensureFresh(force);
-    status.textContent = `${products.length.toLocaleString()} stock batches · synced ${new Date(syncedAt).toLocaleString()}`;
-    status.style.color = 'var(--ds-success)';
-  } catch (error) {
-    console.error('Unable to sync verification stock data:', error);
-    let cachedBatches = '';
-    try {
-      const cached = window.PhysicalStockSync?.readCache();
-      if (cached) cachedBatches = ` · ${cached.products.length.toLocaleString()} cached batches`;
-    } catch (cacheError) {
-      console.error('Unable to read cached verification stock:', cacheError);
-    }
-    status.textContent = `Stock sync failed${cachedBatches}`;
-    status.title = error.message;
-    status.style.color = 'var(--ds-danger)';
-  } finally {
-    button.disabled = false;
-  }
-}
-
-document.getElementById('stock-sync-button').addEventListener('click', () => syncPhysicalStock(true));
-
-function applyStudioState(nextState, skipCloud = true) {
+function applyStudioState(nextState) {
   if (!nextState) return;
+  const prevDeptId = state && state.activeDeptId;
+  const prevEditorGroupId = editorGroupId;
   state = nextState;
   if (!state.deptStock || typeof state.deptStock !== 'object') state.deptStock = {};
-  editorGroupId = state.groups[0] ? state.groups[0].id : "";
-  saveState(skipCloud);
-  setDensity(state.density || "compact");
+  if (!state.deptDisabledItems || typeof state.deptDisabledItems !== 'object') state.deptDisabledItems = {};
+  if (prevDeptId && state.departments.some(d => d.id === prevDeptId)) {
+    state.activeDeptId = prevDeptId;
+  }
+  if (prevEditorGroupId && state.groups.some(g => g.id === prevEditorGroupId)) {
+    editorGroupId = prevEditorGroupId;
+  } else {
+    editorGroupId = state.groups[0] ? state.groups[0].id : "";
+  }
+  saveState();
+  setDensity(state.density || "compact", true);
   renderDeptDropdown();
   renderSidebarBody();
-  renderPreview();
 }
 
 async function initCloudStudio() {
   const cloud = window.StockStudioCloud;
   if (!cloud) {
     setCloudStatus('offline', 'Cloud: Unavailable (local only)');
+    updateSaveButtonUI();
     return;
   }
 
-  // Always load external stock-studio-data.json defaults for Reset Defaults and fresh browsers.
-  const defaults = await cloud.loadDefaults();
+  // Pull defaults and cloud JSON in parallel on load (no automatic pushes, no realtime ping-pong).
+  setCloudStatus('saving', 'Cloud: Loading stock list…');
+  const defaultsPromise = cloud.loadDefaults();
+  const remotePromise = cloud.isConfigured()
+    ? cloud.loadRemote().catch(error => {
+        console.error('Unable to load stock studio state from Supabase:', error);
+        return { __error: error };
+      })
+    : Promise.resolve(null);
+
+  const [defaults, remote] = await Promise.all([defaultsPromise, remotePromise]);
   if (defaults) {
     DEFAULT_STATE = defaults;
     if (!state.groups.length && !state.departments.length) {
-      applyStudioState(deepClone(defaults), true);
+      applyStudioState(deepClone(defaults));
     }
   }
 
   if (!cloud.isConfigured()) {
     setCloudStatus('offline', 'Cloud: Not configured (local only)');
+    updateSaveButtonUI();
     return;
   }
 
-  setCloudStatus('saving', 'Cloud: Connecting…');
-  try {
-    const remote = await cloud.loadRemote();
-    if (remote && remote.state) {
-      applyStudioState(remote.state, true);
-      setCloudStatus('live', 'Cloud: Live');
-    } else if (state.groups.length || state.departments.length) {
-      await cloud.saveRemoteNow(state);
-      setCloudStatus('live', 'Cloud: Initialized & live');
-    } else {
-      setCloudStatus('live', 'Cloud: Live');
-    }
-    cloud.subscribe(remoteState => {
-      applyStudioState(remoteState, true);
-      setCloudStatus('live', 'Cloud: Updated from another device');
-    });
-  } catch (error) {
-    console.error('Unable to initialize Supabase sync:', error);
+  if (remote && remote.__error) {
     setCloudStatus('error', 'Cloud: Offline (using local cache)');
+    updateSaveButtonUI();
+    return;
+  }
+
+  if (remote && remote.state) {
+    const pending = cloud.getPendingOps();
+    const nextState = pending.length
+      ? cloud.applyOpsToState(remote.state, pending)
+      : remote.state;
+    applyStudioState(nextState);
+    updateSaveButtonUI();
+    if (!pending.length) {
+      setCloudStatus('live', 'Cloud: Loaded (manual save)');
+    }
+  } else {
+    setCloudStatus('live', 'Cloud: Ready (click Save to initialize)');
+    updateSaveButtonUI();
   }
 }
 
@@ -3790,17 +4229,22 @@ function setMobileView(view) {
 
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
+    const ppBackdrop = document.getElementById("print-preview-backdrop");
+    if (ppBackdrop && ppBackdrop.classList.contains("open")) {
+      closePrintPreview();
+      return;
+    }
     const backdrop = document.getElementById("modal-backdrop");
     if (backdrop && backdrop.classList.contains("open")) closeModal();
   }
 });
 
 // Initialize
-setDensity(state.density || "compact");
+updateSaveButtonUI();
+setDensity(state.density || "compact", true);
 renderDeptDropdown();
 renderSidebarBody();
 renderPreview();
-syncPhysicalStock(false);
 initCloudStudio();
 </script>
 </body>

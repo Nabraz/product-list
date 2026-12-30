@@ -106,19 +106,32 @@
     }
   }
 
+  function isMobileDevice() {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod|Android/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
   /* ---------- Shared PDF Delivery ---------- */
-  async function deliverPdf(doc, filename, button) {
+  async function deliverPdf(doc, filename, button, mode = 'auto') {
     const blob = doc.output('blob');
     const kb = Math.round(blob.size / 1024);
-    const file = new File([blob], filename, { type: 'application/pdf' });
 
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: filename });
-        toast(`PDF ready (${kb} KB)`, false);
-        return { sizeBytes: blob.size, shared: true };
-      } catch (err) {
-        if (err && err.name === 'AbortError') return { sizeBytes: blob.size, aborted: true };
+    if (mode === 'blob') {
+      return { blob, sizeBytes: blob.size, kb, filename };
+    }
+
+    const shouldShare = mode !== 'download' && isMobileDevice();
+    if (shouldShare) {
+      const file = new File([blob], filename, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          toast(`PDF ready (${kb} KB)`, false);
+          return { sizeBytes: blob.size, shared: true };
+        } catch (err) {
+          if (err && err.name === 'AbortError') return { sizeBytes: blob.size, aborted: true };
+        }
       }
     }
 
@@ -130,7 +143,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast(`PDF saved (${kb} KB)`, false);
+    toast(`PDF downloaded (${kb} KB)`, false);
     return { sizeBytes: blob.size, downloaded: true };
   }
 
@@ -472,7 +485,8 @@
       computeClosing,
       hasVal,
       filename = 'stock-verification.pdf',
-      button
+      button,
+      mode = 'auto'
     } = opts || {};
 
     return withBusyButton(button, async () => {
@@ -486,8 +500,13 @@
         emerald:   { accent: [6, 95, 70],     headBg: [236, 253, 245], headTx: [6, 95, 70],     border: [167, 196, 181], totalBg: [209, 250, 229], totalTx: [6, 95, 70],     zebra: [244, 251, 248],  name: 'Emerald Audit' }
       };
       const pal = palettes[tpl] || palettes.executive;
-      const padV = density === 'roomy' ? 2.1 : density === 'standard' ? 1.55 : 1.05;
-      const fSize = density === 'roomy' ? 8.2 : density === 'standard' ? 7.8 : 7.4;
+      // Match HTML preview DENSITY_CONFIG (1px = 0.2646mm at 96dpi) so PDF page count & breaks match preview.
+      const densitySpec = density === 'roomy'
+        ? { padV: 1.1, fSize: 8.1, minRowH: 6.1, headH: 6.2, bannerH: 6.2, secGap: 3.1 }
+        : density === 'standard'
+          ? { padV: 0.85, fSize: 7.7, minRowH: 5.3, headH: 5.5, bannerH: 5.8, secGap: 2.8 }
+          : { padV: 0.55, fSize: 7.3, minRowH: 4.35, headH: 4.75, bannerH: 5.4, secGap: 2.3 };
+      const { padV, fSize, minRowH, headH, bannerH, secGap } = densitySpec;
 
       const drawHeader = (isFirst) => {
         const br = pdfText((dept && (dept.branch || dept.name)) || '');
@@ -496,58 +515,61 @@
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(7.6);
           doc.setTextColor(...pal.accent);
-          doc.text(pdfText(`${state.storeName} - ${state.docTitle}`), MARGIN_X, 13);
-          doc.text(pdfText(`Branch: ${br}  |  Date: ${dt}`), PAGE_W - MARGIN_X, 13, { align: 'right' });
+          doc.text(pdfText(`${state.storeName} - ${state.docTitle}`), MARGIN_X, 11.5);
+          doc.text(pdfText(`Branch: ${br}  |  Date: ${dt}`), PAGE_W - MARGIN_X, 11.5, { align: 'right' });
           doc.setDrawColor(...pal.accent);
           doc.setLineWidth(0.4);
-          doc.line(MARGIN_X, 15, PAGE_W - MARGIN_X, 15);
-          return 19;
+          doc.line(MARGIN_X, 13.5, PAGE_W - MARGIN_X, 13.5);
+          return 17;
         }
         if (tpl === 'classic') {
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(17);
           doc.setTextColor(0, 0, 0);
-          doc.text(pdfText(state.storeName), PAGE_W / 2, 15, { align: 'center' });
+          doc.text(pdfText(state.storeName), PAGE_W / 2, 13.5, { align: 'center' });
           doc.setFontSize(10.5);
-          doc.text(pdfText(state.docTitle), PAGE_W / 2, 20.5, { align: 'center' });
+          doc.text(pdfText(state.docTitle), PAGE_W / 2, 19, { align: 'center' });
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(8.8);
-          doc.text(pdfText(`Branch: ${br || '________________'}`), MARGIN_X, 26);
-          doc.text(pdfText(`Date: ${dt || '____________'}`), PAGE_W - MARGIN_X, 26, { align: 'right' });
-          return 30;
+          doc.text(pdfText(`Branch: ${br || '________________'}`), MARGIN_X, 24.5);
+          doc.text(pdfText(`Date: ${dt || '____________'}`), PAGE_W - MARGIN_X, 24.5, { align: 'right' });
+          return 27.5;
         }
         doc.setFillColor(...pal.accent);
-        doc.rect(MARGIN_X, 10, 1.8, 12.5, 'F');
+        doc.rect(MARGIN_X, 8.5, 1.8, 12, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(16.5);
+        doc.setFontSize(16);
         doc.setTextColor(...pal.accent);
-        doc.text(pdfText(state.storeName), MARGIN_X + 4.5, 16);
-        doc.setFontSize(7.6);
+        doc.text(pdfText(state.storeName), MARGIN_X + 4.5, 14.2);
+        doc.setFontSize(7.4);
         doc.setTextColor(71, 85, 105);
-        doc.text(pdfText(state.docTitle), MARGIN_X + 4.5, 21);
+        doc.text(pdfText(state.docTitle), MARGIN_X + 4.5, 19);
 
         const bx = PAGE_W - MARGIN_X - 66;
         doc.setFillColor(248, 250, 252);
         doc.setDrawColor(...pal.border);
         doc.setLineWidth(0.25);
-        doc.roundedRect(bx, 10, 66, 12.5, 1.2, 1.2, 'FD');
+        doc.roundedRect(bx, 8.5, 66, 12, 1.2, 1.2, 'FD');
         doc.setFontSize(6.6);
         doc.setTextColor(...pal.accent);
-        doc.text('BRANCH', bx + 3, 14.5);
-        doc.text('DATE', bx + 3, 19.8);
+        doc.text('BRANCH', bx + 3, 13);
+        doc.text('DATE', bx + 3, 18.2);
         doc.setTextColor(15, 23, 42);
         doc.setFontSize(7.8);
-        doc.text(br || '____________', bx + 18, 14.5);
-        doc.text(dt || '____________', bx + 18, 19.8);
+        doc.text(br || '____________', bx + 18, 13);
+        doc.text(dt || '____________', bx + 18, 18.2);
 
         doc.setDrawColor(...pal.accent);
         doc.setLineWidth(0.6);
-        doc.line(MARGIN_X, 25, PAGE_W - MARGIN_X, 25);
-        return 29;
+        doc.line(MARGIN_X, 22.8, PAGE_W - MARGIN_X, 22.8);
+        return 26;
       };
 
       let y = drawHeader(true);
       const colWidths = [10, 81, 14, 14, 14, 14, 38]; // Total 185mm = CONTENT_W
+      const contTopY = 17;
+      const maxPageContentH = SAFE_BOTTOM - contTopY;
+      const approxRowH = minRowH;
       const activeGroups = groups.filter(g => g && getVisibleItems(g, dept.id).length > 0);
 
       if (!activeGroups.length) {
@@ -558,14 +580,24 @@
       } else {
         activeGroups.forEach((grp, gIdx) => {
           const items = getVisibleItems(grp, dept.id);
-          if (y + 22 > SAFE_BOTTOM) {
+          // Estimate wrapped lines conservatively so sections never orphan their TOTAL row.
+          let estRowsH = 0;
+          items.forEach(it => {
+            const labelLen = String(it.model || '').length + (it.status === 'discontinued' ? 8 : 0);
+            const lines = Math.max(1, Math.ceil(labelLen / 52));
+            estRowsH += lines > 1 ? approxRowH + (lines - 1) * 3.1 : approxRowH;
+          });
+          const estTotalH = bannerH + headH + estRowsH + approxRowH + 1.5;
+          const availH = SAFE_BOTTOM - y;
+          // Move whole group to next page if it fits cleanly there instead of splitting / orphaning TOTAL.
+          if ((estTotalH > availH && estTotalH <= maxPageContentH) || y + bannerH + headH + approxRowH * 2 > SAFE_BOTTOM) {
             doc.addPage('a4', 'portrait');
             y = drawHeader(false);
           }
 
           // Section banner
           doc.setFillColor(...pal.accent);
-          doc.rect(MARGIN_X, y, CONTENT_W, 5.2, 'F');
+          doc.rect(MARGIN_X, y, CONTENT_W, bannerH, 'F');
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(7.6);
           doc.setTextColor(255, 255, 255);
@@ -574,7 +606,7 @@
             doc.setFontSize(6.6);
             doc.text(`${items.length} SKUs`, PAGE_W - MARGIN_X - 2.5, y + 3.6, { align: 'right' });
           }
-          y += 5.2;
+          y += bannerH;
 
           let sumOp = 0, sumIn = 0, sumOut = 0, sumCl = 0;
           let anyOp = false, anyIn = false, anyOut = false, anyCl = false;
@@ -610,10 +642,12 @@
 
           doc.autoTable({
             startY: y,
-            margin: { left: MARGIN_X, right: MARGIN_X, top: 20, bottom: 16 },
+            margin: { left: MARGIN_X, right: MARGIN_X, top: 17, bottom: 15 },
             head: [['S.N.', { content: 'MODEL', styles: { halign: 'left' } }, 'OP.', 'IN', 'OUT', 'CL.', 'MRP']],
             body,
             theme: 'grid',
+            rowPageBreak: 'avoid',
+            showHead: 'everyPage',
             columnStyles: {
               0: { cellWidth: colWidths[0], halign: 'center', fontStyle: 'bold' },
               1: { cellWidth: colWidths[1], halign: 'left' },
@@ -626,7 +660,8 @@
             styles: {
               font: 'helvetica',
               fontSize: fSize,
-              cellPadding: { top: padV, right: 1.2, bottom: padV, left: 1.4 },
+              minCellHeight: minRowH,
+              cellPadding: { top: padV, right: 1.1, bottom: padV, left: 1.3 },
               lineColor: pal.border,
               lineWidth: 0.2,
               textColor: [15, 23, 42],
@@ -638,16 +673,33 @@
               textColor: pal.headTx,
               fontStyle: 'bold',
               fontSize: fSize - 0.2,
+              minCellHeight: headH,
+              cellPadding: { top: padV, right: 1.0, bottom: padV, left: 1.2 },
               halign: 'center',
-              lineColor: pal.accent,
-              lineWidth: 0.22
+              lineColor: pal.border,
+              lineWidth: 0.2
             },
             alternateRowStyles: pal.zebra ? { fillColor: pal.zebra } : {},
+            didDrawCell: data => {
+              const { cell, section, row } = data;
+              // Crisp horizontal rule under header row & above/below TOTAL row; clean light outer edges.
+              if (section === 'head') {
+                doc.setDrawColor(...pal.accent);
+                doc.setLineWidth(0.32);
+                doc.line(cell.x, cell.y + cell.height, cell.x + cell.width, cell.y + cell.height);
+              }
+              if (section === 'body' && row.index === body.length - 1) {
+                doc.setDrawColor(...pal.accent);
+                doc.setLineWidth(0.28);
+                doc.line(cell.x, cell.y, cell.x + cell.width, cell.y);
+                doc.line(cell.x, cell.y + cell.height, cell.x + cell.width, cell.y + cell.height);
+              }
+            },
             didDrawPage: data => {
               if (data.pageNumber > 1) drawHeader(false);
             }
           });
-          y = doc.lastAutoTable.finalY + 3.5;
+          y = doc.lastAutoTable.finalY + secGap;
         });
       }
 
@@ -677,7 +729,7 @@
         centerOnly: tpl === 'classic'
       });
 
-      return deliverPdf(doc, filename, button);
+      return deliverPdf(doc, filename, button, mode);
     });
   }
 
